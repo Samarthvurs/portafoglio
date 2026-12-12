@@ -69,13 +69,13 @@
 
   function signIn() {
     $("#bootWord").classList.add("gone");
-    $("#blName").textContent = C.fullName || C.name;
+    $("#blName").textContent = `Hi, I'm ${C.fullName || C.name}`;
     const init = $("#blInitial"), av = init.parentElement;
     if (C.photo) av.style.backgroundImage = `url(${C.photo})`; else init.textContent = C.initials;
     later(() => $("#bootLogin").classList.add("show"), 250);
     const st = $("#blStatus");
     later(() => { st.textContent = "rendering the desk"; }, 1150);
-    later(() => { st.textContent = `welcome, ${C.firstName.toLowerCase()}`; st.classList.add("done"); }, 2250);
+    later(() => { st.textContent = "welcome"; st.classList.add("done"); }, 2250);
     later(enterDesktop, 2900);
   }
 
@@ -119,7 +119,7 @@
   };
 
   const APPS = {
-    projects: { label: "projects", file: "projects/", title: "projects", w: 760, h: 560 },
+    projects: { label: "projects", file: "samarth/", title: "files", w: 780, h: 540 },
     about: { label: "about me", short: "about", file: "about_me.txt", title: "about me", w: 700, h: 540 },
     articles: { label: "articles", file: "articles/", title: "articles", w: 680, h: 500 },
     contact: { label: "contact", file: "contact.card", title: "contact", w: 600, h: 500 },
@@ -265,7 +265,7 @@
   function taskbarClick(id) {
     if (inSite) return jumpTo(SECTION_FOR[id]);              // on the website the taskbar is its nav
     const w = wins[id];
-    if (!w) return openApp(id);
+    if (!w) { openApp(id); if (id === "projects") wins.projects?.el.querySelector("[data-fx]")?._go(["projects"]); return; }
     if (w.min) return restore(id);
     if (focusedId === id) return minimize(id);
     focus(id);
@@ -421,7 +421,7 @@
         <p class="sub">education</p>
         <p class="prose">${esc(A.education)}</p>`;
     },
-    projects() {                                      // a little file explorer; wireExplorer fills it in
+    projects() {                                      // a little file explorer rooted at samarth/; wireExplorer fills it in
       return `<div class="fx" data-fx>
         <div class="fx-bar">
           <button class="fx-back" data-fx-back aria-label="Back" disabled>←</button>
@@ -431,8 +431,7 @@
         <div class="fx-main">
           <aside class="fx-side" aria-label="Places">
             <span class="fx-side-h">places</span>
-            <button data-fx-go="">projects</button>
-            ${C.projects.map((p, i) => `<button data-fx-go="${i}">${esc(p.title)}</button>`).join("")}
+            ${["", "about", "projects", "leadership", "writing"].map(p => `<button data-fx-place="${p}">${p || "samarth"}</button>`).join("")}
           </aside>
           <div class="fx-view" aria-live="polite"></div>
         </div>
@@ -500,83 +499,94 @@
     if (id === "projects") wireExplorer(el.querySelector("[data-fx]"));
   }
 
-  /* ---------------- projects window: folders, a README, and the source ---------------- */
+  /* ---------------- files: everything lives under samarth/, documents open in their own windows ---------------- */
   const FX_IC = {
     dir: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 12.5h13l4 5h21v22.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M5 20h38" stroke="currentColor" stroke-width="1.4"/></svg>`,
-    md: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="25" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--accent)">MD</text></svg>`,
+    doc: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9M17 24h14M17 29h14M17 34h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
     link: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M19 31l11-11m-7 0h7v7" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    txt: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9M17 24h14M17 29h14M17 34h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`
+    app: `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="3" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M7 16h34" stroke="currentColor" stroke-width="1.4"/><circle cx="24" cy="28" r="5" fill="none" stroke="var(--accent)" stroke-width="1.6"/></svg>`
   };
   const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  function fxList(path) {                                     // path: [] | [i] | [i, "source"]
-    if (!path.length) return C.projects.map((p, i) => ({ kind: "dir", name: slug(p.title), go: [i], note: p.kind || "" }));
-    const p = C.projects[path[0]];
-    if (path.length === 1) return [
-      { kind: "md", name: "README.md", open: "readme" },
-      { kind: "dir", name: "source", go: [path[0], "source"], note: p.links.length ? "github" : "private" }
-    ];
-    return p.links.length
-      ? p.links.map(l => ({ kind: "link", name: `${/github\.com/.test(l.url) ? "github" : slug(l.label)}.url`, href: l.url, note: l.url.replace(/^https?:\/\//, "") }))
-      : [{ kind: "txt", name: "not-public-yet.txt", open: "private" }];
+  const list = a => `<ul class="doc-list">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  const DOCS = {                                          // how each kind of file reads once opened
+    readme: p => `
+      <p class="kicker">${esc(p.kind || "project")}${p.year ? ` · ${esc(p.year)}` : ""}</p>
+      <h2 class="display">${esc(p.title)}</h2>
+      <p class="doc-lede">${esc(p.blurb)}</p>
+      ${p.problem ? `<h3 class="doc-h">The problem</h3><p class="prose">${esc(p.problem)}</p>` : ""}
+      ${p.role ? `<h3 class="doc-h">Role</h3><p class="prose">${esc(p.role)}</p>` : ""}
+      <h3 class="doc-h">What I built</h3>${list(p.built || [p.detail])}
+      <h3 class="doc-h">Stack</h3><div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+      <h3 class="doc-h">Source</h3>
+      ${p.links.length ? `<div class="links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.url.replace(/^https?:\/\//, ""))} ↗</a>`).join("")}</div>`
+                       : `<p class="prose">The repository isn't public yet — happy to walk you through it, just ask.</p>`}`,
+    role: a => `
+      <p class="kicker">${esc(a.org)}</p>
+      <h2 class="display">${esc(a.role)}</h2>
+      <p class="doc-meta">${esc(a.tenure)} · ${esc(a.idNo)}</p>
+      <p class="doc-lede">${esc(a.summary)}</p>
+      <h3 class="doc-h">What it involves</h3>${list(a.points)}`,
+    private: p => `
+      <p class="kicker">source</p>
+      <h2 class="display">Not public <em>yet.</em></h2>
+      <p class="prose">The code for ${esc(p.title)} lives in a private repository for now. Happy to walk you through it — just ask.</p>`,
+    now: () => `<p class="kicker">right now</p><h2 class="display">Now.</h2>${list(C.about.now)}`,
+    toolkit: () => `<p class="kicker">toolkit</p><h2 class="display">What I reach <em>for.</em></h2><div class="chips">${C.about.toolkit.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>`
+  };
+  function fsTree() {
+    const doc = (name, key, arg, note, dir = "") => ({ kind: "doc", name, note, open: () => openDoc(name, DOCS[key](arg), dir) });
+    const app = (name, id, note) => ({ kind: "app", name, note, open: () => openApp(id) });
+    return { name: "samarth", kind: "dir", children: [
+      { name: "about", kind: "dir", children: [app("about-me.txt", "about"), doc("now.txt", "now", null, "", "about"), doc("toolkit.txt", "toolkit", null, "", "about")] },
+      { name: "projects", kind: "dir", children: C.projects.map(p => ({ name: slug(p.title), kind: "dir", note: p.kind || "", children: [
+        doc("README.md", "readme", p, "", `projects/${slug(p.title)}`),
+        { name: "source", kind: "dir", note: p.links.length ? "github" : "private", children: p.links.length
+          ? p.links.map(l => ({ kind: "link", name: `${/github\.com/.test(l.url) ? "github" : slug(l.label)}.url`, href: l.url, note: l.url.replace(/^https?:\/\//, "") }))
+          : [doc("not-public-yet.txt", "private", p, "", `projects/${slug(p.title)}/source`)] }
+      ] })) },
+      { name: "leadership", kind: "dir", children: [...C.activities.map(a => doc(`${slug(a.role)}.md`, "role", a, a.org, "leadership")), app("lanyards.app", "activities", "id cards")] },
+      { name: "writing", kind: "dir", children: [app("articles.app", "articles")] },
+      app("resume.pdf", "resume"),
+      app("contact.card", "contact")
+    ] };
+  }
+  // a document gets a window of its own, one per file
+  function openDoc(name, html, dir) {
+    const where = `~/samarth/${dir ? dir + "/" : ""}`;
+    const id = `doc:${where}${name}`;                        // one window per file, even when names repeat
+    APPS[id] = { label: name, file: where, title: name, w: 640, h: 560, doc: true };
+    RENDER[id] = () => `<article class="doc">${html}</article>`;
+    openApp(id);
   }
   function wireExplorer(fx) {
     if (!fx) return;
-    let path = [], history = [];
+    const tree = fsTree();
+    let path = [], back = [];
     const view = fx.querySelector(".fx-view");
-    const crumbs = () => ["projects", ...(path.length ? [slug(C.projects[path[0]].title)] : []), ...(path[1] ? ["source"] : [])];
-    function readmeHTML(p) {
-      return `
-        <article class="fx-doc">
-          <p class="fx-doc-file">README.md</p>
-          <h3 class="fx-doc-title"># ${esc(p.title)}</h3>
-          <p class="fx-doc-lede">${esc(p.blurb)}</p>
-          ${p.problem ? `<h4>## the problem</h4><p>${esc(p.problem)}</p>` : ""}
-          ${p.role ? `<h4>## role</h4><p>${esc(p.role)}</p>` : ""}
-          <h4>## what I built</h4>
-          <ul>${(p.built || [p.detail]).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
-          <h4>## stack</h4>
-          <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-          <button class="fx-src" data-fx-open-src>open the source folder →</button>
-        </article>`;
-    }
-    function render(doc) {
-      fx.querySelector(".fx-path").innerHTML = crumbs().map((c, i, a) =>
-        `<button data-fx-crumb="${i}"${i === a.length - 1 && !doc ? ' aria-current="true"' : ""}>${esc(c)}</button>`).join('<span class="fx-sep">/</span>') +
-        (doc ? `<span class="fx-sep">/</span><span class="fx-file">${doc === "readme" ? "README.md" : "not-public-yet.txt"}</span>` : "");
-      fx.querySelector("[data-fx-back]").disabled = !history.length;
-      fx.querySelectorAll("[data-fx-go]").forEach(b => b.classList.toggle("on", b.dataset.fxGo === String(path[0] ?? "") && !path[1]));
-      const p = C.projects[path[0]];
-      if (doc === "readme") { view.innerHTML = readmeHTML(p); fx.querySelector(".fx-count").textContent = "markdown"; }
-      else if (doc === "private") {
-        view.innerHTML = `<article class="fx-doc"><p class="fx-doc-file">not-public-yet.txt</p><p class="fx-doc-lede">The repository for ${esc(p.title)} isn't public yet.</p><p>Happy to walk you through the code — just ask.</p></article>`;
-        fx.querySelector(".fx-count").textContent = "text";
-      } else {
-        const items = fxList(path);
-        fx.querySelector(".fx-count").textContent = `${items.length} item${items.length === 1 ? "" : "s"}`;
-        view.innerHTML = `<div class="fx-grid">${items.map((it, i) => it.href
-          ? `<a class="fx-item" href="${esc(it.href)}" target="_blank" rel="noopener" style="--i:${i}">${FX_IC.link}<span class="fx-name">${esc(it.name)}</span><span class="fx-note">${esc(it.note)}</span></a>`
-          : `<button class="fx-item" data-fx-item="${i}" style="--i:${i}">${FX_IC[it.kind]}<span class="fx-name">${esc(it.name)}${it.kind === "dir" ? "/" : ""}</span>${it.note ? `<span class="fx-note">${esc(it.note)}</span>` : ""}</button>`).join("")}</div>`;
-        view._items = items;
-      }
+    const nodeAt = p => p.reduce((n, name) => n.children.find(c => c.name === name), tree);
+    function render() {
+      const node = nodeAt(path), items = node.children;
+      fx.querySelector(".fx-path").innerHTML = ["samarth", ...path].map((c, i, a) =>
+        `<button data-fx-crumb="${i}"${i === a.length - 1 ? ' aria-current="true"' : ""}>${esc(c)}</button>`).join('<span class="fx-sep">/</span>');
+      fx.querySelector("[data-fx-back]").disabled = !back.length;
+      fx.querySelector(".fx-count").textContent = `${items.length} item${items.length === 1 ? "" : "s"}`;
+      fx.querySelectorAll("[data-fx-place]").forEach(b => b.classList.toggle("on", b.dataset.fxPlace === (path[0] || "") && path.length <= 1));
+      view.innerHTML = `<div class="fx-grid">${items.map((it, i) => it.href
+        ? `<a class="fx-item" href="${esc(it.href)}" target="_blank" rel="noopener" style="--i:${i}">${FX_IC.link}<span class="fx-name">${esc(it.name)}</span><span class="fx-note">${esc(it.note)}</span></a>`
+        : `<button class="fx-item" data-fx-item="${i}" style="--i:${i}">${FX_IC[it.kind]}<span class="fx-name">${esc(it.name)}${it.kind === "dir" ? "/" : ""}</span>${it.note ? `<span class="fx-note">${esc(it.note)}</span>` : ""}</button>`).join("")}</div>`;
       view.scrollTop = 0;
     }
-    function go(next, doc) { history.push({ path, doc: view._doc }); path = next; view._doc = doc; render(doc); }
+    function go(next) { if (next.join("/") === path.join("/")) return; back.push(path); path = next; render(); }
+    fx._go = go;
     fx.addEventListener("click", e => {
       const t = e.target;
       const item = t.closest("[data-fx-item]");
-      if (item) {
-        const it = view._items[+item.dataset.fxItem];
-        if (it.go) go(it.go); else if (it.open) go(path, it.open);
-        return;
-      }
+      if (item) { const it = nodeAt(path).children[+item.dataset.fxItem]; return it.kind === "dir" ? go([...path, it.name]) : it.open(); }
       const crumb = t.closest("[data-fx-crumb]");
-      if (crumb) { const k = +crumb.dataset.fxCrumb; return go(k === 0 ? [] : k === 1 ? [path[0]] : path); }
-      const place = t.closest("[data-fx-go]");
-      if (place) return go(place.dataset.fxGo === "" ? [] : [+place.dataset.fxGo]);
-      if (t.closest("[data-fx-open-src]")) return go([path[0], "source"]);
-      if (t.closest("[data-fx-back]") && history.length) {
-        const prev = history.pop(); path = prev.path; view._doc = prev.doc; render(prev.doc);
-      }
+      if (crumb) return go(path.slice(0, +crumb.dataset.fxCrumb));
+      const place = t.closest("[data-fx-place]");
+      if (place) return go(place.dataset.fxPlace ? [place.dataset.fxPlace] : []);
+      if (t.closest("[data-fx-back]") && back.length) { path = back.pop(); render(); }
     });
     render();
   }
@@ -849,23 +859,24 @@
         </article>`;
   }
 
-  // a statement that lights up word by word as you scroll through it (*stars* mark the slate words)
-  const MANIFESTO = "By syllabus, I learn how systems *break.* By habit, I build ones that *don't* — an assistant that turns a pile of notes into something you can study from, a model that explains *why* a battery is fading. And when the laptop shuts, I'm usually the one *running the room.*";
-  function manifestoHTML() {
-    let i = 0, em = false;
-    const words = MANIFESTO.split(" ").map(w => {
-      const open = w.startsWith("*"), close = w.endsWith("*") || w.endsWith("*.") || w.endsWith("*:");
-      if (open) em = true;
-      const clean = w.replace(/\*/g, "");
-      const out = `<span class="mw${em ? " em" : ""}" style="--i:${i++}">${esc(clean)}</span>`;
-      if (close) em = false;
-      return out;
-    });
+  // the opening: hello, then the portrait walks to the middle and the case file plays out, one side at a time
+  function introHTML() {
+    const I = C.intro, full = C.fullName || C.name, [first, ...rest] = full.split(" ");
     return `
-      <section class="manifesto" id="site-manifesto" data-pin>
-        <div class="mf-pin">
-          <p class="kicker">hello, properly</p>
-          <p class="mf-text">${words.join(" ")}</p>
+      <section class="intro" id="site-top" data-pin style="--n:${I.stanzas.length}">
+        <div class="in-pin">
+          <div class="in-hello">
+            <p class="in-hi">${esc(I.hello)}</p>
+            <h1 class="in-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
+          </div>
+          ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="307" height="360"><span class="in-scan" style="--src:url('${esc(C.avatar)}')"></span></figure>` : ""}
+          <p class="in-file">${esc(I.file)}</p>
+          ${I.stanzas.map((lines, k) => `
+            <div class="in-st" data-k="${k}" data-side="${k % 2 ? "right" : "left"}">
+              ${lines.map((l, j) => `<p class="in-line" style="--j:${j}">${esc(l)}</p>`).join("")}
+            </div>`).join("")}
+          <p class="in-count" aria-hidden="true"><span class="in-count-n">00</span> / ${pad2(I.stanzas.length)}</p>
+          <span class="hero-scroll" aria-hidden="true">scroll</span>
         </div>
       </section>`;
   }
@@ -957,27 +968,8 @@
 
   function buildSite() {
     if (siteBuilt) return; siteBuilt = true;
-    const [first, ...rest] = C.name.split(" ");
-    const email = C.contact.channels.find(c => c.label === "email");
     $("#siteBody").innerHTML = `
-      <section class="site-hero" id="site-top">
-        <div class="hero-text">
-          <p class="kicker">portfolio · ${new Date().getFullYear()}</p>
-          <h1 class="hero-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
-          <p class="hero-tag">${esc(C.tagline)}</p>
-          <p class="hero-hello">Hello · ನಮಸ್ಕಾರ · नमस्ते · నమస్కారం</p>
-          <div class="hero-cta">
-            <a class="btn-ink" href="#site-work" data-jump="site-work">see the work ↓</a>
-            ${email ? `<a class="btn-line" href="${esc(email.url)}">say hi</a>` : ""}
-          </div>
-        </div>
-        ${C.avatar ? `<img class="hero-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="307" height="360">` : ""}
-        <span class="hero-scroll" aria-hidden="true">scroll</span>
-      </section>
-      ${manifestoHTML()}
-      <div class="marquee" aria-hidden="true">
-        ${[0, 1].map(r => `<div class="mq-row"><div class="mq-track">${Array(6).fill(r ? "résumé · leadership · writing · say hi · " : "projects · data · cloud · the web · ").map(t => `<span>${t}</span>`).join("")}</div></div>`).join("")}
-      </div>
+      ${introHTML()}
       <section class="site-sec" id="site-about">${RENDER.about()}</section>
       ${workHTML()}
       ${leadHTML()}
@@ -1003,15 +995,15 @@
     $("#siteBody").querySelectorAll(".wp-title").forEach(h => splitText(h, "t"));   // own mode: the stage drives it, not section reveals
     sizeStages();
     // text + item choreography, played once as each part scrolls in
-    splitText($("#siteBody .hero-name"), "ch");
+    splitText($("#siteBody .in-name"), "ch");
     $("#siteBody").querySelectorAll(".site-sec .display").forEach(h => splitText(h, "w"));
     const opts = { root: scroller, threshold: 0, rootMargin: "0px 0px -10% 0px" };
     const io = new IntersectionObserver(entries => entries.forEach(en => {
       if (!en.isIntersecting) return;
       en.target.classList.add("seen"); io.unobserve(en.target);
-      en.target.querySelectorAll(":scope > .kicker, :scope .hero-text > .kicker, :scope .work-side > .kicker, :scope .lead-head > .kicker, :scope .mf-pin > .kicker").forEach(k => decode(k, 120));
+      en.target.querySelectorAll(":scope > .kicker, :scope .work-side > .kicker, :scope .lead-head > .kicker").forEach(k => decode(k, 120));
     }), opts);
-    $("#site").querySelectorAll(".site-sec, .site-hero, .manifesto").forEach(sec => io.observe(sec));
+    $("#site").querySelectorAll(".site-sec, .intro").forEach(sec => io.observe(sec));
     // each item comes in as it reaches the screen; ones arriving together step in one after another
     const items = new IntersectionObserver(entries => {
       let n = 0;
@@ -1026,16 +1018,16 @@
         .forEach(el => { if (el.closest(".work-stage")) return; el.classList.add("stag"); items.observe(el); }));
   }
 
-  // pinned stages: manifesto, projects, leadership
+  // pinned stages: intro, projects, leadership
   const pinned = () => matchMedia("(min-width: 901px) and (min-height: 600px)").matches;
   const clamp01 = v => Math.max(0, Math.min(1, v));
-  let workIdx = null;                                  // null: nothing chosen yet (-1 means "unpinned, show all")
+  let workIdx = null, introK = null;                                  // null: nothing chosen yet (-1 means "unpinned, show all")
   function sizeStages() {                               // the leadership section is as tall as its track is wide
     const lead = $("#site-leadership"); if (!lead) return;
     const track = lead.querySelector(".lead-track");
     lead.style.height = pinned() ? `${innerHeight + Math.max(0, track.scrollWidth - innerWidth + 80)}px` : "";
   }
-  addEventListener("resize", () => { sizeStages(); workIdx = null; stageFX(); });
+  addEventListener("resize", () => { sizeStages(); workIdx = null; introK = null; stageFX(); });
   const progressOf = sec => clamp01((scroller.scrollTop - sec.offsetTop - $("#site").offsetTop) / Math.max(1, sec.offsetHeight - innerHeight));
   function workGo(i) {
     const sec = $("#site-work"), n = C.projects.length;
@@ -1059,13 +1051,27 @@
   function stageFX() {
     if (!siteBuilt) return;
     const pin = pinned();
-    // manifesto: words light up in reading order
-    const mf = $("#site-manifesto");
-    if (mf) {
-      const words = mf.querySelectorAll(".mw"), n = words.length;
-      const p = pin ? progressOf(mf) : 1;
-      const lit = p * (n + 6) * 1.05;
-      words.forEach((w, i) => { const o = (0.14 + 0.86 * clamp01(lit - i)).toFixed(3); if (w.style.opacity !== o) w.style.opacity = o; });
+    // intro: hello → portrait to centre → one stanza at a time, alternating sides
+    const intro = $("#site-top");
+    if (intro && intro.classList.contains("intro")) {
+      const n = C.intro.stanzas.length, p = progressOf(intro);
+      const ease = t => t * t * (3 - 2 * t);
+      const S0 = 0.24, span = (1 - S0 - 0.04) / n;
+      const k = p < S0 ? -1 : Math.min(n - 1, Math.floor((p - S0) / span));
+      intro.style.setProperty("--out", ease(clamp01((p - 0.05) / 0.11)).toFixed(3));   // the hello leaves
+      intro.style.setProperty("--mv", ease(clamp01((p - 0.08) / 0.14)).toFixed(3));    // the portrait walks in
+      if (k !== introK) {
+        introK = k;
+        intro.querySelectorAll(".in-st").forEach((st, i) => st.classList.toggle("on", i === k));
+        intro.dataset.side = k < 0 ? "" : (k % 2 ? "right" : "left");
+        intro.querySelector(".in-count-n").textContent = pad2(k + 1);
+        const fig = intro.querySelector(".in-fig");
+        if (fig && !reduced) { fig.classList.remove("jolt"); void fig.offsetWidth; fig.classList.add("jolt"); }
+        if (k >= 0) intro.querySelectorAll(`.in-st[data-k="${k}"] .in-line`).forEach((l, j) => decode(l, 90 + j * 140));
+      }
+      // the veil turns dark while the case file sits under the nav
+      const r = intro.getBoundingClientRect();
+      $("#navVeil").classList.toggle("dark", r.top <= 0 && r.bottom > 112);
     }
     // projects: whichever slot you're in has the stage
     const work = $("#site-work");
@@ -1095,8 +1101,7 @@
     }
   }
 
-  // scroll-linked motion: the desk sinks away, the hero drifts, the marquee slides, the mark fills as you read
-  const MQ = () => [...document.querySelectorAll(".mq-track")];
+  // scroll-linked motion: the desk sinks away, the mark fills as you read
   function scrollFX() {
     const st = scroller.scrollTop, vh = innerHeight;
     const desk = $("#desktop"), p = Math.min(1, st / vh);
@@ -1105,15 +1110,6 @@
     desk.style.borderRadius = p > 0 ? `${p * 34}px` : "";
     if (!siteBuilt || $("#site").hidden) return;
     const siteTop = $("#site").offsetTop, into = st - siteTop;
-    const hero = $("#siteBody .site-hero");
-    if (hero && into > -vh && into < vh * 1.5) {
-      hero.style.setProperty("--hy", `${Math.round(into * -0.12)}px`);
-      hero.style.setProperty("--ho", Math.max(0, 1 - Math.max(0, into) / (vh * 0.75)).toFixed(3));
-    }
-    MQ().forEach((t, i) => {
-      const half = t.scrollWidth / 2, x = (st * 0.4) % half;
-      t.style.transform = `translate3d(${i ? x - half : -x}px, 0, 0)`;
-    });
     const max = scroller.scrollHeight - scroller.clientHeight - siteTop;
     TB.style.setProperty("--prog", Math.max(0, Math.min(1, into / Math.max(1, max))).toFixed(4));
   }

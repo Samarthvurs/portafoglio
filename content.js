@@ -12,6 +12,19 @@ window.PORTFOLIO = {
   avatar: "assets/me.webp", // illustrated portrait used in the terminal banner
   photo: "", // optional: path to a square photo, e.g. "assets/me.jpg"
 
+  /* The first thing on the website: a "case file" that plays out as you scroll.
+     Each group shows on one side of the portrait, then gives way to the next. */
+  intro: {
+    hello: "Hi, I'm",
+    file: "case file: the person behind the desk",
+    stanzas: [
+      ["I like to explore.", "Tabs, streets, ideas — usually all three at once.", "Curiosity first. Plans later.", "The detour is often the point."],
+      ["I like to design.", "A shape is never just a shape.", "Type is never just type.", "If it doesn't make someone stop and look again, it isn't done."],
+      ["I like to break stuff.", "Properly. On purpose. With permission.", "You learn how a thing works", "the moment it stops working."],
+      ["Then I put it back together.", "Better, ideally.", "I'd rather ask a stranger question", "than give a safe answer.", "Hello, properly."]
+    ]
+  },
+
   about: {
     intro: "Trained to break systems. Wired to build them.",
     paragraphs: [
