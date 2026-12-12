@@ -486,6 +486,29 @@
     }
   }
 
+  /* ---------------- terminal banner: block letters + portrait ---------------- */
+  const GLYPHS = {
+    S: ["███████╗", "██╔════╝", "███████╗", "╚════██║", "███████║", "╚══════╝"],
+    A: [" █████╗ ", "██╔══██╗", "███████║", "██╔══██║", "██║  ██║", "╚═╝  ╚═╝"],
+    M: ["███╗   ███╗", "████╗ ████║", "██╔████╔██║", "██║╚██╔╝██║", "██║ ╚═╝ ██║", "╚═╝     ╚═╝"],
+    R: ["██████╗ ", "██╔══██╗", "██████╔╝", "██╔══██╗", "██║  ██║", "╚═╝  ╚═╝"],
+    T: ["████████╗", "╚══██╔══╝", "   ██║   ", "   ██║   ", "   ██║   ", "   ╚═╝   "],
+    H: ["██╗  ██╗", "██║  ██║", "███████║", "██╔══██║", "██║  ██║", "╚═╝  ╚═╝"]
+  };
+  function blockWord(word) {
+    const rows = Array.from({ length: 6 }, (_, r) => [...word.toUpperCase()].map(ch => (GLYPHS[ch] || GLYPHS.S)[r]).join(""));
+    // solid blocks in ink, the box-drawn shadow lines in slate
+    return rows.map(row => row.replace(/(█+)|([^█]+)/g, (m, blk) => blk ? `<b>${blk}</b>` : `<i>${esc(m)}</i>`)).join("\n");
+  }
+  function bannerHTML() {
+    const pic = C.avatar ? `<img class="tb-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="120" height="141">` : "";
+    return `<div class="t-banner">${pic}
+      <div class="t-banner-text">
+        <pre class="t-block" aria-label="${esc(C.firstName)}">${blockWord(C.firstName)}</pre>
+        <div class="t-tag">${esc(C.tagline)}</div>
+      </div></div>`;
+  }
+
   /* ---------------- terminal ---------------- */
   function wireTerminal(el) {
     const body = el.querySelector(".win-body"), out = el.querySelector(".term-out"), input = el.querySelector(".term-in");
@@ -509,7 +532,8 @@
         Object.entries(CMDS).filter(([, v]) => v[0]).forEach(([k, v]) => print(`  <span class="t-acc">${k.padEnd(10)}</span><span class="t-dim">${esc(v[0])}</span>`));
         print(`<span class="t-dim">  tab completes · ↑ ↓ history · esc closes</span>`);
       }],
-      whoami: ["who's desk this is", () => { print(`<span class="t-head">${esc(C.fullName || C.name)}</span>`); print(esc(C.tagline), "t-dim"); }],
+      whoami: ["who's desk this is", () => { print(bannerHTML()); print(`${esc(C.fullName || C.name)} — ${esc(C.resume.location)}`, "t-dim"); }],
+      banner: [null, () => print(bannerHTML())],
       about: ["a little about me", () => { C.about.paragraphs.forEach(p => print(esc(p))); }],
       ls: ["list files", a => {
         const dir = (a[0] || "").replace(/\/$/, "");
@@ -584,7 +608,7 @@
     });
     body.addEventListener("click", () => { if (!getSelection().toString()) input.focus({ preventScroll: true }); });
 
-    print(`<span class="t-head">${esc(C.firstName.toLowerCase())}'s terminal</span>`);
+    print(bannerHTML());
     print("type 'help' to look around, or try 'whoami'.", "t-dim");
     print("");
     setTimeout(() => input.focus({ preventScroll: true }), 350);

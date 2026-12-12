@@ -9,6 +9,7 @@ window.PORTFOLIO = {
   firstName: "Samarth",
   initials: "S",
   tagline: "Computer science (cybersecurity) student who builds with data, cloud and the web.",
+  avatar: "assets/me.webp", // illustrated portrait used in the terminal banner
   photo: "", // optional: path to a square photo, e.g. "assets/me.jpg"
 
   about: {
