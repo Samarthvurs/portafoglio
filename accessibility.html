@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Accessibility statement | Samarth V Urs</title>
+  <meta name="description" content="How the portfolio of Samarth V Urs is built and tested for WCAG 2.2 AA, what is known not to work yet, and how to report a problem." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%234A4A4A'/%3E%3Ctext x='32' y='43' font-family='Georgia' font-style='italic' font-size='32' fill='%23FFFFE3' text-anchor='middle'%3ES%3C/text%3E%3C/svg%3E" />
+  <script>try { var t = localStorage.getItem("theme"); if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+  <style>
+    :root { --bg: #FFFFE3; --fg: #2B2B2B; --text-2: #444; --line: rgba(74,74,74,.3); --accent: #5A6E83; color-scheme: light; }
+    [data-theme="dark"] { --bg: #2B2B2B; --fg: #FFFFE3; --text-2: #DEDECB; --line: rgba(255,255,227,.25); --accent: #B6C5D5; color-scheme: dark; }
+    @media (prefers-contrast: more) { :root { --text-2: #2B2B2B; --line: #4A4A4A; } [data-theme="dark"] { --text-2: #FFFFE3; --line: #FFFFE3; } }
+    * { box-sizing: border-box; }
+    html { background: var(--bg); color: var(--fg); }
+    body { margin: 0; font: 1.0625rem/1.65 Georgia, "Times New Roman", serif; }
+    main, header, footer { max-width: 68ch; margin: 0 auto; padding: 0 1.25rem; }
+    header { padding-top: 2.5rem; }
+    h1 { font-size: clamp(2rem, 6vw, 3rem); font-weight: 400; font-style: italic; line-height: 1.15; margin: .6rem 0 1rem; }
+    h2 { font-size: 1.5rem; font-weight: 400; margin: 2.6rem 0 .6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+    p, li { color: var(--text-2); }
+    ul { padding-left: 1.3rem; }
+    li { margin: .35rem 0; }
+    a { color: var(--fg); text-decoration: underline; text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 4px; }
+    .kicker { font: .875rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .08em; color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 1rem; }
+    th, td { text-align: left; vertical-align: top; padding: .55rem .5rem; border-bottom: 1px solid var(--line); }
+    th { font-weight: 600; }
+    caption { text-align: left; color: var(--text-2); padding-bottom: .4rem; }
+    .table-wrap { overflow-x: auto; }
+    .skip { position: absolute; left: .75rem; top: -4rem; background: var(--fg); color: var(--bg); padding: .5rem .8rem; border-radius: 6px; }
+    .skip:focus { top: .75rem; }
+    footer { padding-top: 2rem; padding-bottom: 3rem; }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to main content</a>
+  <header>
+    <p class="kicker"><a href="./">← back to the portfolio</a></p>
+    <h1>Accessibility statement</h1>
+  </header>
+  <main id="content" tabindex="-1">
+    <p>This is my personal portfolio. I want it to work for everyone, including people who use a keyboard, a screen reader, zoom or high-contrast settings. The target is <strong>WCAG 2.2 level AA</strong>.</p>
+    <p>Last reviewed: 13 December 2026.</p>
+
+    <h2>What I did to meet it</h2>
+    <ul>
+      <li>One <code>h1</code>, a logical heading order, and landmarks for the header, navigation, main content and footer. A skip link is the first thing you can tab to.</li>
+      <li>Everything works with a keyboard. Desktop windows take focus when they open, and Escape closes them and returns focus to whatever opened them. A window's title bar moves it with the arrow keys, so dragging is never required.</li>
+      <li>The full-screen ID card views behave as modal dialogs. The page behind them is made inert, Escape closes them, and focus returns to the card you opened.</li>
+      <li>Focus rings are always visible and contrast with whatever is behind them. The docked navigation never covers the focused item.</li>
+      <li>Text meets 4.5:1 contrast, and large text and controls meet 3:1, in both the light and dark themes. Links inside text are underlined, so meaning never depends on colour alone.</li>
+      <li>Font sizes are in <code>rem</code>, so the text follows your browser setting. Body text is at least 16px, and lines stay under about 70 characters.</li>
+      <li>The site follows your system's light or dark setting until you choose one yourself. It adds more contrast when you set "prefers more contrast", and stops decorative motion when you set "reduce motion". Nothing animates on a loop.</li>
+      <li>The portrait has alt text, and links that open a new tab say so to screen readers. The terminal's output is announced as it appears.</li>
+    </ul>
+
+    <h2>How it was tested</h2>
+    <div class="table-wrap">
+    <table>
+      <caption>Checks run on 13 December 2026, in Chromium</caption>
+      <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+      <tbody>
+        <tr><td>axe-core 4.14.1: WCAG 2.0, 2.1 and 2.2 A/AA rules, plus best practices. Run on the page in light and dark themes, and again with all five desktop windows open.</td><td>0 violations in every state.</td></tr>
+        <tr><td>Contrast scan of every visible text element, in both themes, with windows open.</td><td>0 failures.</td></tr>
+        <tr><td>Keyboard only: skip link, desktop icons, every window, the terminal, the ID card wall and the focused card view.</td><td>Everything reachable and operable. No keyboard traps. Focus returns to the opener when something closes.</td></tr>
+        <tr><td>Reflow at 320px wide, with and without the WCAG text-spacing override (1.5 line height, 0.12em letter spacing, 0.16em word spacing).</td><td>No horizontal scrolling and no clipped text.</td></tr>
+        <tr><td>html-validate 9 (standard rules), on this page and on the main page. The parts the page builds with JavaScript are covered by the axe runs above.</td><td>0 errors.</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p>Automated tools find only part of the problems: commonly quoted estimates are around a third to a half. That is why the keyboard and reflow checks above were done by hand, and why the list below is honest about what hasn't been tested yet.</p>
+
+    <h2>Known limitations</h2>
+    <ul>
+      <li><strong>Screen-reader testing is still to do.</strong> The site has not yet had a full pass with NVDA or VoiceOver. The structure and labels are in place, but I haven't confirmed how they sound.</li>
+      <li><strong>The desktop is a playful extra.</strong> Dragging windows and icons is optional. Every piece of content on the desktop is also in the plain scrolling page below it.</li>
+      <li><strong>Pages I link to</strong>, such as GitHub, LinkedIn and YouTube, are outside my control.</li>
+    </ul>
+
+    <h2>Found a problem?</h2>
+    <p>Please tell me. Email <a href="mailto:samarthvurs@gmail.com?subject=Accessibility%20on%20your%20portfolio">samarthvurs@gmail.com</a> with what you were trying to do and what got in the way. I aim to reply within a week.</p>
+  </main>
+  <footer>
+    <p><a href="./">← back to the portfolio</a></p>
+  </footer>
+</body>
+</html>

@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@300;400;500&family=Inter+Tight:wght@300;400;500&family=Noto+Serif+Kannada:wght@300;400&family=Noto+Serif+Devanagari:wght@300;400&family=Noto+Serif+Telugu:wght@300;400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <script>try { if (localStorage.getItem("theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+  <script>try { var t = localStorage.getItem("theme"); if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 </head>
 <body>
   <a class="skip-link" href="#site-top" data-skip>skip to main content</a>
@@ -54,7 +54,7 @@
 
   <!-- 3. one scrolling page: the desktop on top, the website below it -->
   <div class="scroller" id="scroller" tabindex="-1">
-  <main id="desktop" class="desktop" aria-label="Desktop" hidden>
+  <section id="desktop" class="desktop" aria-label="Desktop" hidden>
     <div class="wash wash-a"></div><div class="wash wash-b"></div><div class="wash wash-c"></div>
     <div class="icons" id="icons"></div>
     <aside class="note" id="note">
@@ -64,19 +64,21 @@
       <span class="note-sign">— s.</span>
     </aside>
     <div class="windows" id="windows"></div>
-  </main>
+  </section>
 
   <!-- the same portfolio as a normal scrolling page -->
-  <section class="site" id="site" aria-label="Portfolio">
+  <main class="site" id="site">
     <div id="siteIntro"></div>
     <div class="site-body" id="siteBody"></div>
-  </section>
+  </main>
+  <footer class="site site-footer" id="siteFoot"></footer>
   </div>
 
   <div class="nav-veil" id="navVeil" aria-hidden="true"></div>
 
-  <!-- taskbar -->
-  <nav class="taskbar" id="taskbar" aria-label="Navigation" hidden>
+  <!-- taskbar: the desktop's dock, and the website's nav once you scroll -->
+  <header class="tb-header">
+  <nav class="taskbar" id="taskbar" aria-label="Primary" hidden>
     <button class="tb-mark" id="tbMark" aria-label="See the website" title="See the website">
       <svg class="ic-laptop" viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="5" width="12" height="8.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2 15.5h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <svg class="ic-web" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3 7.6h14" stroke="currentColor" stroke-width="1.4"/><circle cx="5.4" cy="5.8" r=".7" fill="currentColor"/><circle cx="7.4" cy="5.8" r=".7" fill="currentColor"/><path d="M6 11h8M6 13.3h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
@@ -89,9 +91,10 @@
     </button>
     <div class="tb-clock" id="tbClock"></div>
   </nav>
+  </header>
 
   <!-- activities & leadership -->
-  <section class="idwall" id="idwall" aria-label="Activities and leadership" hidden>
+  <section class="idwall" id="idwall" role="dialog" aria-modal="true" aria-label="Activities and leadership ID cards" hidden>
     <header class="idwall-head">
       <span>activities &amp; leadership</span>
       <span class="dim">tap a card to flip it</span>

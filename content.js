@@ -192,7 +192,7 @@ window.PORTFOLIO = {
       role: "General Secretary",
       idNo: "DC·0625",
       tenure: "Jun 2025 — May 2026",
-      tone: "#6D8196",
+      tone: "#5A6E83",
       summary: "Ran the club's day-to-day: events, members, cross-team coordination and outreach to alumni, industry and student communities.",
       points: [
         "Led club operations and event planning",

@@ -4,6 +4,16 @@
   const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const isSmall = () => matchMedia("(max-width: 760px)").matches;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // a full-screen overlay is a true modal: everything behind it goes inert, and focus comes back on close
+  const BEHIND = () => [document.getElementById("scroller"), document.querySelector(".tb-header"), document.querySelector(".skip-link")].filter(Boolean);
+  let modalOpener = null;
+  function modalOn() { if (!modalOpener) modalOpener = document.activeElement; BEHIND().forEach(e => e.inert = true); }
+  function modalOff(fallback) {
+    BEHIND().forEach(e => e.inert = false);
+    const o = modalOpener; modalOpener = null;
+    const back = (o && o.isConnected && o !== document.body) ? o : fallback;
+    back?.focus({ preventScroll: true });
+  }
 
   /* ---------------- clock ---------------- */
   function tick() {
@@ -141,7 +151,6 @@
       el.dataset.app = id;
       el.style.animationDelay = `${0.25 + i * 0.08}s`;
       el.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true">${ICONS[id]}</svg><span class="icon-label">${esc(a.file).replace("\n", "<br>")}</span>`;
-      el.setAttribute("aria-label", `Open ${a.label}`);
       wrap.appendChild(el);
       makeDraggable(el, el, { onClick: () => openApp(id), onStart: () => selectIcon(el) });
       el.addEventListener("click", e => { if (e.detail === 0) openApp(id); }); // keyboard
@@ -172,15 +181,21 @@
   // icons are scattered across the desk, a new arrangement every visit (but steady while you're here)
   const SEED = (Math.random() * 2 ** 32) >>> 0;
   function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // keyboard order follows the screen: top to bottom, then left to right
+  function sortIconTabOrder() {
+    const wrap = $("#icons"); if (!wrap) return;
+    [...wrap.children].sort((a, b) => (parseFloat(a.style.top) - parseFloat(b.style.top)) || (parseFloat(a.style.left) - parseFloat(b.style.left)))
+      .forEach(el => wrap.appendChild(el));
+  }
   function layoutIcons() {
-    const icons = [...document.querySelectorAll(".icon")];
+    const icons = DESK_ORDER.map(id => document.querySelector(`.icon[data-app="${id}"]`)).filter(Boolean);   // fixed order keeps the scatter stable
     if (isSmall()) {
       icons.forEach((el, i) => {
         const cols = 3, cw = (innerWidth - 24) / cols;
         el.style.left = `${12 + (i % cols) * cw + (cw - 104) / 2}px`;
         el.style.top = `${70 + Math.floor(i / cols) * 120}px`;
       });
-      return;
+      return sortIconTabOrder();
     }
     const W = innerWidth, H = innerHeight, IW = 104, IH = 100, PAD = 26;
     const grow = (r, g) => r && { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g };
@@ -200,6 +215,7 @@
       placed.push({ x, y });
       el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`;
     });
+    sortIconTabOrder();
   }
   function selectIcon(el) {
     document.querySelectorAll(".icon.sel").forEach(x => x.classList.remove("sel"));
@@ -256,7 +272,7 @@
   function openApp(id) {
     if (APPS[id].special) return openIDWall();
     const w = wins[id];
-    if (w) { if (w.min) restore(id); else focus(id); return; }
+    if (w) { if (w.min) restore(id); else { focus(id); focusInto(id); } return; }
     createWindow(id);
     if (id === "projects") wins.projects?.el.querySelector("[data-fx]")?._go(["projects"]);
   }
@@ -278,6 +294,7 @@
     el.className = "win";
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-label", a.title);
+    el.tabIndex = -1;
     el.innerHTML = `
       <header class="win-bar">
         <span class="win-title"><span class="dot"></span>${esc(a.title)}<span class="dim">${esc(a.file.replace("\n", " "))}</span></span>
@@ -295,7 +312,7 @@
     el.style.left = `${Math.min(Math.max(isSmall() ? 8 : 150, (innerWidth - w) / 2 + off), Math.max(16, innerWidth - w - 16))}px`;
     el.style.top = `${Math.max(16, (innerHeight - 80 - h) / 2 - 20 + off)}px`;
     $("#windows").appendChild(el);
-    wins[id] = { el, min: false };
+    wins[id] = { el, min: false, opener: document.activeElement };
 
     el.addEventListener("pointerdown", () => focus(id));
     el.querySelector(".win-ctrl").addEventListener("click", e => {
@@ -310,7 +327,28 @@
     });
     wireContent(id, el);
     if (id !== "terminal") animateWindowText(el.querySelector(".win-body"));
+    markNewTabs(el);
+    // the title bar moves the window with the arrow keys, so dragging is never the only way
+    bar.tabIndex = 0;
+    bar.setAttribute("aria-label", `${a.title} window — arrow keys move it`);
+    bar.addEventListener("keydown", e => {
+      const step = e.shiftKey ? 60 : 20, d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+      if (!d || el.classList.contains("maxed")) return;
+      e.preventDefault();
+      el.style.left = `${Math.min(innerWidth - 120, Math.max(-el.offsetWidth + 120, el.offsetLeft + d[0]))}px`;
+      el.style.top = `${Math.min(innerHeight - 110, Math.max(8, el.offsetTop + d[1]))}px`;
+    });
     focus(id);
+    if (id !== "terminal") focusInto(id);
+  }
+  function focusInto(id) {                       // move keyboard focus into a window without scrolling the page
+    const el = wins[id]?.el; if (!el) return;
+    setTimeout(() => (id === "terminal" ? el.querySelector(".term-in") : el).focus({ preventScroll: true }), 60);
+  }
+  function focusBack(w) {                        // back to whatever opened the window, else the taskbar
+    const o = w.opener;
+    const ok = o && o.isConnected && o !== document.body && !o.closest("[hidden], [inert], .is-min");
+    (ok ? o : $("#tbMark"))?.focus({ preventScroll: true });
   }
 
   function focus(id) {
@@ -334,7 +372,9 @@
     w.el.classList.add("anim");
     w.el.style.transform = `translate(${dx}px, ${dy}px) scale(.08)`;
     w.el.classList.add("is-min");
+    w.el.inert = true;
     w.min = true;
+    if (w.el.contains(document.activeElement)) focusBack(w);
     w.el.classList.remove("focused");
     focusedId = null;
     const next = topVisible(); if (next) focus(next); else syncTaskbar();
@@ -345,9 +385,11 @@
     const w = wins[id]; if (!w) return;
     w.el.classList.add("anim");
     w.el.classList.remove("is-min");
+    w.el.inert = false;
     w.el.style.transform = "";
     w.min = false;
     focus(id);
+    focusInto(id);
     setTimeout(() => w.el.classList.remove("anim"), 450);
   }
 
@@ -363,7 +405,10 @@
   function close(id) {
     const w = wins[id]; if (!w) return;
     w.el.classList.add("closing");
+    const hadFocus = w.el.contains(document.activeElement);
+    w.el.inert = true;
     delete wins[id];
+    if (hadFocus) focusBack(w);
     if (focusedId === id) { focusedId = null; const next = topVisible(); if (next) focus(next); }
     syncTaskbar();
     setTimeout(() => w.el.remove(), 280);
@@ -411,7 +456,7 @@
             <em class="hi-name">${esc(A.name)}<svg class="hi-scribble" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M4 20 C 60 8, 120 26, 180 14 S 270 10, 296 18" pathLength="1"/></svg></em><span class="hi-dot">.</span>
           </h2>
           <p class="hi-line">${line}</p>
-          ${A.stamp ? `<span class="hi-stamp" aria-label="${esc(A.stamp)}"><b>${esc(num)}</b><i>${esc(unit.join(" "))}</i></span>` : ""}
+          ${A.stamp ? `<span class="hi-stamp"><b>${esc(num)}</b><i>${esc(unit.join(" "))}</i></span>` : ""}
         </div>`;
     },
     projects() {                                      // a little file explorer rooted at samarth/; wireExplorer fills it in
@@ -471,7 +516,7 @@
         <section class="cv-sec"><span class="cv-label">certificates</span><ul class="cv-certs">${R.certificates.map(c => `<li>${esc(c)}</li>`).join("")}</ul></section>`;
     },
     terminal() {
-      return `<div class="term-out"></div>
+      return `<div class="term-out" role="log" aria-live="polite" aria-label="Terminal output"></div>
         <label class="term-line"><span class="prompt">guest@${esc(C.firstName.toLowerCase())}:~$</span><input class="term-in" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Terminal input" /></label>`;
     }
   };
@@ -590,7 +635,7 @@
     const pic = C.avatar ? `<img class="tb-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="120" height="141">` : "";
     return `<div class="t-banner">${pic}
       <div class="t-banner-text">
-        <pre class="t-block" aria-label="${esc(C.firstName)}">${blockWord(C.firstName)}</pre>
+        <pre class="t-block" role="img" aria-label="${esc(C.firstName)}, written in block letters">${blockWord(C.firstName)}</pre>
       </div></div>`;
   }
 
@@ -682,7 +727,7 @@
       else if (e.key === "ArrowUp") { e.preventDefault(); if (hIdx > 0) input.value = history[--hIdx]; }
       else if (e.key === "ArrowDown") { e.preventDefault(); hIdx = Math.min(history.length, hIdx + 1); input.value = history[hIdx] || ""; }
       else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); out.innerHTML = ""; }
-      else if (e.key === "Tab") {
+      else if (e.key === "Tab" && !e.shiftKey && input.value.trim()) {
         e.preventDefault();
         const parts = input.value.split(/\s+/), last = parts[parts.length - 1].toLowerCase();
         const pool = parts.length > 1 ? [...new Set([...Object.keys(OPENABLE), ...FILES])] : Object.keys(CMDS).filter(k => CMDS[k][0]);
@@ -791,7 +836,7 @@
             <h1 class="in-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
             <p class="in-about">${esc(C.about.line).replace(/\*([^*]+)\*/g, "<b>$1</b>")}</p>
           </div>
-          ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="768" height="900"></figure>` : ""}
+          ${C.avatar ? `<figure class="in-fig"><img class="in-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of Samarth: curly dark hair, a wide smile, a dark t-shirt" width="768" height="900"></figure>` : ""}
           <p class="in-file">${esc(I.file)}</p>
           ${I.stanzas.map((lines, k) => `
             <div class="in-st" data-k="${k}" data-side="${k % 2 ? "right" : "left"}">
@@ -810,6 +855,11 @@
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>',
     web: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
+  function markNewTabs(root) {                   // screen readers hear that a link opens a new tab
+    root.querySelectorAll('a[target="_blank"]').forEach(a => {
+      if (!a.querySelector(".sr-only")) a.insertAdjacentHTML("beforeend", '<span class="sr-only"> (opens in a new tab)</span>');
+    });
+  }
   const linkIcon = url => /github\.com/.test(url) ? LINK_IC.github : /youtu/.test(url) ? LINK_IC.play : LINK_IC.web;
   function workHTML() {
     const P = C.projects;
@@ -830,12 +880,12 @@
               <ul class="pj-tags" aria-label="Built with">${p.tags.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
             </div>
             <div class="pj-links">${p.links.length
-              ? p.links.map(l => `<a class="pj-link" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url)}<span>${esc(l.label)}</span><b aria-hidden="true">↗</b></a>`).join("")
+              ? p.links.map(l => `<a class="pj-link" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url)}<span>${esc(l.label)}<span class="sr-only"> for ${esc(p.title)}</span></span><b aria-hidden="true">↗</b></a>`).join("")
               : `<span class="pj-private">code is private<br>happy to walk you through it</span>`}
             </div>
           </li>`).join("")}
         </ol>
-        <a class="pj-more" href="https://github.com/Samarthvurs" target="_blank" rel="noopener">more on GitHub <b aria-hidden="true">↗</b></a>
+        <a class="pj-more" href="https://github.com/Samarthvurs" target="_blank" rel="noopener">More of my projects on GitHub <b aria-hidden="true">↗</b></a>
       </section>`;
   }
 
@@ -875,7 +925,7 @@
         <div class="lw">
           <span class="lw-rail" aria-hidden="true"></span>
           ${A.map((a, i) => `
-          <div class="lh" style="--tone:${esc(a.tone)};--len:${lens[i % lens.length]}px;--dur:${(5.2 + (i % 3) * 0.9).toFixed(1)}s;--del:${(-i * 1.3).toFixed(1)}s">
+          <div class="lh" style="--tone:${esc(a.tone)};--len:${lens[i % lens.length]}px;--i:${i}">
             <span class="strap" aria-hidden="true"><span>${esc(a.strap)}</span></span>
             ${hookSVG("s" + i)}
             <button class="idc-btn" data-idcard="${i}" aria-label="Open the ${esc(a.org)} card: ${esc(a.role)}">${idFront(a)}</button>
@@ -911,7 +961,7 @@
       <p class="idf-hint">click anywhere to go back · esc</p>`;
   }
   const vt = fn => {                                   // morph with a view transition where the browser has them
-    if (!document.startViewTransition || reduced) { fn(); return null; }
+    if (!document.startViewTransition || reduced || document.visibilityState !== "visible") { fn(); return null; }
     const t = document.startViewTransition(fn);
     t.ready.catch(() => {}); t.finished.catch(() => {});   // an aborted morph (a resize mid-way) just skips the animation
     return t;
@@ -936,11 +986,12 @@
       f.querySelector(".idf-card .idc").style.viewTransitionName = "idcard";
       f.hidden = false; f.classList.add("on");
       scroller.style.overflowY = "hidden";
+      BEHIND().forEach(e => e.inert = true);
       sizeFocus();
+      f.querySelector('[data-idf="back"]')?.focus({ preventScroll: true });   // focus moves in as the card arrives
     });
     if (idOpen < 0) idFrom = document.activeElement;
     idOpen = i;
-    setTimeout(() => f.querySelector('[data-idf="back"]')?.focus({ preventScroll: true }), 50);
   }
   function closeIdCard() {
     const f = $("#idFocus"); if (!f || idOpen < 0) return;
@@ -950,11 +1001,12 @@
       f.querySelector(".idf-card .idc").style.viewTransitionName = "";
       f.hidden = true; f.classList.remove("on"); f.innerHTML = "";
       scroller.style.overflowY = "";
+      BEHIND().forEach(e => e.inert = false);
       if (to) to.style.viewTransitionName = "idcard";
+      (document.querySelector(`[data-idcard="${i}"]`) || idFrom)?.focus({ preventScroll: true });   // back to the card you opened
     });
     const done = () => { if (to) to.style.viewTransitionName = ""; };
     t ? t.finished.then(done, done) : done();
-    (document.querySelector(`[data-idcard="${i}"]`) || idFrom)?.focus({ preventScroll: true });
   }
   function wireFocus(f) {
     f.addEventListener("click", e => {
@@ -997,11 +1049,15 @@
     $("#siteBody").innerHTML = `
       ${workHTML()}
       ${leadHTML()}
-      ${finaleHTML()}
-      <footer class="site-foot">
+      ${finaleHTML()}`;
+    $("#siteFoot").innerHTML = `
+      <div class="site-foot">
         <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
+        <p class="foot-a11y">Built to meet WCAG 2.2 AA: keyboard friendly, screen-reader labelled, honours reduced motion and your light/dark setting. <a href="accessibility.html">Read the accessibility statement</a></p>
         <span class="foot-note">this site is also a tiny desktop — <button class="btn-line" data-top>back up ↑</button></span>
-      </footer>`;
+      </div>`;
+    $("#siteFoot").addEventListener("click", e => { if (e.target.closest("[data-top]")) toTop(); });
+    markNewTabs($("#site"));
 
     $("#site").addEventListener("click", e => {
       const j = e.target.closest("[data-jump]");
@@ -1112,13 +1168,17 @@
       m.title = inSite ? "Back to the desktop" : "See the website";
       m.setAttribute("aria-label", m.title);
     }
-    if (inSite) markActive(); else document.querySelectorAll(".tb-app.on").forEach(b => b.classList.remove("on"));
+    if (inSite) markActive(); else document.querySelectorAll(".tb-app.on").forEach(b => { b.classList.remove("on"); b.removeAttribute("aria-current"); });
   }
   function markActive() {                                       // light up the taskbar item for the section you're reading
     const line = innerHeight * 0.4;
     let cur = null;
     SECTIONS.forEach(id => { const el = $("#site-" + id); if (el && el.getBoundingClientRect().top < line) cur = "site-" + id; });
-    document.querySelectorAll(".tb-app").forEach(b => b.classList.toggle("on", SECTION_FOR[b.dataset.app] === cur));
+    document.querySelectorAll(".tb-app").forEach(b => {
+      const on = SECTION_FOR[b.dataset.app] === cur;
+      b.classList.toggle("on", on);
+      if (on) b.setAttribute("aria-current", "location"); else b.removeAttribute("aria-current");
+    });
   }
   let tbTick = false;
   scroller.addEventListener("scroll", () => {
@@ -1212,6 +1272,7 @@
       </div>`; }).join("");
     wall.hidden = false;
     wall.classList.remove("out");
+    modalOn();
 
     // each card is a damped pendulum hanging from the top of its strap.
     // grab a card and swing it, or brush past it; it settles back on its own.
@@ -1285,7 +1346,9 @@
   }
   function closeIDWall() {
     const wall = $("#idwall");
+    if (wall.hidden) return;
     wall.classList.add("out");
+    modalOff($("#tbMark"));
     setTimeout(() => { wall.hidden = true; cancelAnimationFrame(swingRAF); swingRAF = null; $("#lanyards").innerHTML = ""; }, 340);
   }
   $("#idClose").addEventListener("click", closeIDWall);
