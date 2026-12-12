@@ -27,12 +27,23 @@ window.PORTFOLIO = {
     education: "B.Tech CSE (Cybersecurity) — Manipal Institute of Technology, Bengaluru · 2024 — present · CGPA 8.07"
   },
 
+  /* Projects. On the website each one gets its own pinned "stage":
+     kind / role / problem / built are shown there in detail. */
   projects: [
     {
       title: "Intelligent Study Assistant",
       year: "",
       tags: ["Azure Cosmos DB", "Azure OpenAI", "REST APIs", "Git"],
       blurb: "Upload your study material; get learning resources back.",
+      kind: "cloud · ai",
+      role: "Database & AI pipeline · team project",
+      problem: "Turning a pile of notes and PDFs into something you can actually study from takes hours.",
+      built: [
+        "Designed the application database on Azure Cosmos DB — users, subjects, uploaded files and async processing states",
+        "Built the AI document pipeline: secure uploads, text extraction and cloud storage",
+        "Generated learning resources automatically with Azure OpenAI",
+        "Worked in an agile team with code reviews throughout"
+      ],
       detail: "I designed the application database on Azure Cosmos DB (users, subjects, uploaded files and async processing states) and built the full AI document pipeline: secure uploads, text extraction, cloud storage and automatic generation of learning resources with Azure OpenAI. Built in an agile team with code reviews throughout.",
       links: []
     },
@@ -41,6 +52,15 @@ window.PORTFOLIO = {
       year: "",
       tags: ["Pandas", "scikit-learn", "XGBoost", "SHAP", "FastAPI", "Streamlit"],
       blurb: "Predicting EV battery health, and explaining why.",
+      kind: "machine learning",
+      role: "End-to-end ML pipeline",
+      problem: "A battery-health number is only useful if you can see why the model believes it.",
+      built: [
+        "Data ingestion, preprocessing and feature engineering with Pandas",
+        "Regression models (scikit-learn, XGBoost) with SHAP explainability",
+        "A FastAPI backend serving inference",
+        "A Streamlit dashboard for analytics"
+      ],
       detail: "An end-to-end machine-learning pipeline for electric-vehicle battery health: data ingestion, preprocessing and feature engineering, regression models with SHAP explainability, a FastAPI backend for inference and a Streamlit dashboard for analytics.",
       links: []
     },
@@ -49,6 +69,15 @@ window.PORTFOLIO = {
       year: "2026",
       tags: ["HTML", "CSS", "JavaScript"],
       blurb: "This site. A tiny desktop in ink wash, where every page is a window.",
+      kind: "web · design",
+      role: "Design & code · solo",
+      problem: "Most portfolios are a scroll of cards. I wanted one you could poke at.",
+      built: [
+        "A multilingual greeting and a sign-in animation drawn on canvas",
+        "A desktop with draggable, minimisable windows, a terminal and lanyard ID cards",
+        "This scrolling site beneath it, staged and animated in plain CSS and JS",
+        "No frameworks — plain HTML, CSS and JavaScript"
+      ],
       detail: "A portfolio built as a minimal operating system: a multilingual greeting, a sign-in, and a desktop where projects, writing, a résumé and a terminal open as draggable windows. No frameworks — plain HTML, CSS and JS.",
       links: [{ label: "source", url: "https://github.com/Samarthvurs/portafoglio" }]
     }

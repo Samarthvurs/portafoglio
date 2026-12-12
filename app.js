@@ -84,6 +84,7 @@
     cancelAnimationFrame(greetRAF);
     buildDesktop();
     $("#desktop").hidden = false;
+    layoutIcons();                                   // now the note has a size to steer around
     $("#taskbar").hidden = false;
     requestAnimationFrame(() => $("#desktop").classList.add("in"));
     const boot = $("#boot");
@@ -169,19 +170,36 @@
     $("#desktop").addEventListener("pointerdown", e => { if (!e.target.closest(".icon")) selectIcon(null); });
   }
 
+  // icons are scattered across the desk, a new arrangement every visit (but steady while you're here)
+  const SEED = (Math.random() * 2 ** 32) >>> 0;
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function layoutIcons() {
     const icons = [...document.querySelectorAll(".icon")];
-    icons.forEach((el, i) => {
-      if (el.dataset.moved && !isSmall()) return;
-      if (isSmall()) {
+    if (isSmall()) {
+      icons.forEach((el, i) => {
         const cols = 3, cw = (innerWidth - 24) / cols;
         el.style.left = `${12 + (i % cols) * cw + (cw - 104) / 2}px`;
         el.style.top = `${70 + Math.floor(i / cols) * 120}px`;
-      } else {
-        const rows = Math.max(3, Math.floor((innerHeight - 64 - 90) / 108));   // wrap into a 2nd column on short screens
-        el.style.left = `${28 + Math.floor(i / rows) * 112}px`;
-        el.style.top = `${64 + (i % rows) * 108}px`;
+      });
+      return;
+    }
+    const W = innerWidth, H = innerHeight, IW = 104, IH = 100, PAD = 26;
+    const grow = (r, g) => r && { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g };
+    const avoid = [grow($("#note")?.getBoundingClientRect(), 24), grow($("#deskMore")?.getBoundingClientRect(), 20),
+      { l: W / 2 - 420, t: H - 130, r: W / 2 + 420, b: H }].filter(Boolean);
+    const hit = (x, y, r) => x < r.r && x + IW > r.l && y < r.b && y + IH > r.t;
+    const rand = rng(SEED), placed = [];
+    icons.forEach((el, i) => {
+      if (el.dataset.moved) return;
+      let x, y, ok = false;
+      for (let k = 0; k < 400 && !ok; k++) {
+        x = 24 + rand() * (W - 48 - IW);
+        y = 28 + rand() * (H - 150 - IH);
+        ok = !avoid.some(r => hit(x, y, r)) && !placed.some(p => hit(x, y, { l: p.x - PAD, t: p.y - PAD, r: p.x + IW + PAD, b: p.y + IH + PAD }));
       }
+      if (!ok) { x = 28 + Math.floor(i / 6) * 112; y = 40 + (i % 6) * 108; }
+      placed.push({ x, y });
+      el.style.left = `${Math.round(x)}px`; el.style.top = `${Math.round(y)}px`;
     });
   }
   function selectIcon(el) {
@@ -252,6 +270,7 @@
     focus(id);
   }
 
+  const DETAIL = { about: "site-about", projects: "site-work", articles: "site-writing", contact: "site-contact", resume: "site-resume" };
   function createWindow(id) {
     const a = APPS[id];
     const el = document.createElement("section");
@@ -267,7 +286,7 @@
           <button data-act="close" aria-label="Close">${CTRL.close}</button>
         </div>
       </header>
-      <div class="win-body${id === "terminal" ? " term" : ""}">${RENDER[id]()}</div>`;
+      <div class="win-body${id === "terminal" ? " term" : ""}">${RENDER[id]()}${DETAIL[id] ? `<a class="win-more" href="#${DETAIL[id]}" data-more="${DETAIL[id]}">see it in detail <span>↓</span></a>` : ""}</div>`;
 
     const w = Math.min(a.w, innerWidth - 40), h = Math.min(a.h, innerHeight - 130);
     const off = (cascade++ % 5) * 28;
@@ -739,11 +758,9 @@
   const SECTIONS = ["about", "work", "leadership", "resume", "writing", "contact"];
   const SECTION_FOR = { projects: "site-work", articles: "site-writing", about: "site-about", contact: "site-contact" };
 
-  function leadershipHTML() {
+  const pad2 = n => String(n).padStart(2, "0");
+  function badgeHTML(a) {
     return `
-      <p class="kicker">activities &amp; leadership</p>
-      <h2 class="display">Where I <em>lead.</em></h2>
-      <div class="badges">${C.activities.map(a => `
         <article class="badge" style="--tone:${esc(a.tone)}">
           <div class="badge-strap"><span>${esc(a.strap)}</span></div>
           <div class="badge-body">
@@ -755,19 +772,117 @@
             <ul>${a.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
             <div class="badge-foot"><span class="barcode"></span><span class="badge-id">${esc(a.idNo)}</span></div>
           </div>
-        </article>`).join("")}
-      </div>`;
+        </article>`;
+  }
+
+  // a statement that lights up word by word as you scroll through it (*stars* mark the slate words)
+  const MANIFESTO = "I build things *end to end* — the data, the model, the API and the screen someone *actually uses.* Away from the keyboard I *run things:* events, clubs, and the people who make them work.";
+  function manifestoHTML() {
+    let i = 0, em = false;
+    const words = MANIFESTO.split(" ").map(w => {
+      const open = w.startsWith("*"), close = w.endsWith("*") || w.endsWith("*.") || w.endsWith("*:");
+      if (open) em = true;
+      const clean = w.replace(/\*/g, "");
+      const out = `<span class="mw${em ? " em" : ""}" style="--i:${i++}">${esc(clean)}</span>`;
+      if (close) em = false;
+      return out;
+    });
+    return `
+      <section class="manifesto" id="site-manifesto" data-pin>
+        <div class="mf-pin">
+          <p class="kicker">in short</p>
+          <p class="mf-text">${words.join(" ")}</p>
+        </div>
+      </section>`;
+  }
+
+  // projects: one pinned stage, each project takes its turn in focus as you scroll
+  function workHTML() {
+    const P = C.projects, n = P.length;
+    return `
+      <section class="site-sec work" id="site-work" data-pin style="--n:${n}">
+        <div class="work-pin">
+          <div class="work-side">
+            <p class="kicker">selected work · ${pad2(n)}</p>
+            <h2 class="display">Things I've <em>made.</em></h2>
+            <ol class="work-list">${P.map((p, i) => `
+              <li><button data-slot="${i}"><span class="wl-num">${pad2(i + 1)}</span><span class="wl-title">${esc(p.title)}</span></button></li>`).join("")}
+            </ol>
+            <div class="work-count" aria-hidden="true">
+              <span class="wc-roll"><span class="wc-col">${P.map((_, i) => `<span>${pad2(i + 1)}</span>`).join("")}</span></span>
+              <span class="wc-of">/ ${pad2(n)}</span>
+            </div>
+            <div class="work-bar" aria-hidden="true"><i></i></div>
+          </div>
+          <div class="work-stage">${P.map((p, i) => `
+            <article class="wp" data-i="${i}">
+              <span class="wp-big" aria-hidden="true">${pad2(i + 1)}</span>
+              <p class="wp-kind">${esc(p.kind || "")}${p.year ? ` · ${esc(p.year)}` : ""}</p>
+              <h3 class="wp-title">${esc(p.title)}</h3>
+              <p class="wp-blurb">${esc(p.blurb)}</p>
+              <div class="wp-cols">
+                <div>
+                  ${p.problem ? `<span class="wp-label">the problem</span><p class="wp-p">${esc(p.problem)}</p>` : ""}
+                  ${p.role ? `<span class="wp-label">role</span><p class="wp-p">${esc(p.role)}</p>` : ""}
+                </div>
+                <div>
+                  <span class="wp-label">what I built</span>
+                  <ol class="wp-built">${(p.built || [p.detail]).map((b, k) => `<li style="--k:${k}">${esc(b)}</li>`).join("")}</ol>
+                </div>
+              </div>
+              <div class="wp-foot">
+                <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+                ${p.links.length ? `<div class="links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : ""}
+              </div>
+            </article>`).join("")}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  // leadership: the page keeps scrolling down, the cards slide sideways past you
+  function leadHTML() {
+    return `
+      <section class="site-sec lead" id="site-leadership" data-pin>
+        <div class="lead-pin">
+          <header class="lead-head">
+            <p class="kicker">activities &amp; leadership</p>
+            <h2 class="display">Where I <em>lead.</em></h2>
+            <p class="lead-hint"><b class="lh-pin">keep scrolling</b><b class="lh-swipe">swipe</b> <span>→</span></p>
+          </header>
+          <div class="lead-track">
+            ${C.activities.map(badgeHTML).join("")}
+            <div class="lead-end">
+              <p class="lead-end-big">${pad2(C.activities.length)} <em>roles.</em></p>
+              <button class="btn-line" data-lanyards>see them as lanyards ↑</button>
+            </div>
+          </div>
+        </div>
+      </section>`;
+  }
+
+  function finaleHTML() {
+    const K = C.contact, email = K.channels.find(c => c.label === "email");
+    return `
+      <section class="site-sec finale" id="site-contact">
+        <p class="kicker">contact</p>
+        <h2 class="finale-big">${esc(K.line).replace(/(\S+)$/, "<em>$1</em>")}</h2>
+        <p class="prose">${esc(K.note)}</p>
+        ${email ? `<a class="finale-mail" href="${esc(email.url)}"><span class="fm-text" data-scramble>${esc(email.value)}</span><span class="fm-arrow">↗</span></a>` : ""}
+        <div class="finale-chans">${K.channels.filter(c => c !== email).map(c => `
+          <a class="chan" href="${esc(c.url)}" target="_blank" rel="noopener">
+            <span class="chan-label">${esc(c.label)}</span>
+            <span class="chan-val">${esc(c.value)}</span>
+            <span>↗</span>
+          </a>`).join("")}
+        </div>
+      </section>`;
   }
 
   function buildSite() {
     if (siteBuilt) return; siteBuilt = true;
     const [first, ...rest] = C.name.split(" ");
     const email = C.contact.channels.find(c => c.label === "email");
-    const content = {
-      about: RENDER.about(), work: RENDER.projects(), leadership: leadershipHTML(),
-      resume: `<h2 class="display site-only">The short <em>version.</em></h2>${RENDER.resume()}`,
-      writing: RENDER.articles(), contact: RENDER.contact()
-    };
     $("#siteBody").innerHTML = `
       <section class="site-hero" id="site-top">
         <div class="hero-text">
@@ -781,11 +896,18 @@
           </div>
         </div>
         ${C.avatar ? `<img class="hero-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="307" height="360">` : ""}
+        <span class="hero-scroll" aria-hidden="true">scroll</span>
       </section>
+      ${manifestoHTML()}
       <div class="marquee" aria-hidden="true">
         ${[0, 1].map(r => `<div class="mq-row"><div class="mq-track">${Array(6).fill(r ? "résumé · leadership · writing · say hi · " : "projects · data · cloud · the web · ").map(t => `<span>${t}</span>`).join("")}</div></div>`).join("")}
       </div>
-      ${SECTIONS.map(id => `<section class="site-sec" id="site-${id}">${content[id]}</section>`).join("")}
+      <section class="site-sec" id="site-about">${RENDER.about()}</section>
+      ${workHTML()}
+      ${leadHTML()}
+      <section class="site-sec" id="site-resume"><h2 class="display site-only">The short <em>version.</em></h2>${RENDER.resume()}</section>
+      <section class="site-sec" id="site-writing">${RENDER.articles()}</section>
+      ${finaleHTML()}
       <footer class="site-foot">
         <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
         <span class="foot-note">this site is also a tiny desktop — <button class="btn-line" data-top>back up ↑</button></span>
@@ -796,7 +918,15 @@
       const j = e.target.closest("[data-jump]");
       if (j) { e.preventDefault(); jumpTo(j.dataset.jump); }
       if (e.target.closest("[data-top]")) toTop();
+      const slot = e.target.closest("[data-slot]");
+      if (slot) workGo(+slot.dataset.slot);
+      if (e.target.closest("[data-lanyards]")) { toTop(); setTimeout(() => openApp("activities"), reduced ? 0 : 900); }
     });
+    // the email scrambles itself when you point at it
+    $("#site").querySelectorAll("[data-scramble]").forEach(el => el.closest("a").addEventListener("pointerenter", () => decode(el, 0)));
+    splitText($("#siteBody .finale-big"), "ch");
+    $("#siteBody").querySelectorAll(".wp-title").forEach(h => splitText(h, "t"));   // own mode: the stage drives it, not section reveals
+    sizeStages();
     // text + item choreography, played once as each part scrolls in
     splitText($("#siteBody .hero-name"), "ch");
     $("#siteBody").querySelectorAll(".site-sec .display").forEach(h => splitText(h, "w"));
@@ -804,9 +934,9 @@
     const io = new IntersectionObserver(entries => entries.forEach(en => {
       if (!en.isIntersecting) return;
       en.target.classList.add("seen"); io.unobserve(en.target);
-      en.target.querySelectorAll(":scope > .kicker, :scope .hero-text > .kicker").forEach(k => decode(k, 120));
+      en.target.querySelectorAll(":scope > .kicker, :scope .hero-text > .kicker, :scope .work-side > .kicker, :scope .lead-head > .kicker, :scope .mf-pin > .kicker").forEach(k => decode(k, 120));
     }), opts);
-    $("#site").querySelectorAll(".site-sec, .site-hero").forEach(sec => io.observe(sec));
+    $("#site").querySelectorAll(".site-sec, .site-hero, .manifesto").forEach(sec => io.observe(sec));
     // each item comes in as it reaches the screen; ones arriving together step in one after another
     const items = new IntersectionObserver(entries => {
       let n = 0;
@@ -818,7 +948,63 @@
     }, opts);
     $("#siteBody").querySelectorAll(".site-sec").forEach(sec =>
       sec.querySelectorAll(".prose, .proj, .badge, .art, .chan, .cv-item, .cv-skill, .cv-certs li, .about-grid > *, .chip")
-        .forEach(el => { el.classList.add("stag"); items.observe(el); }));
+        .forEach(el => { if (el.closest(".work-stage")) return; el.classList.add("stag"); items.observe(el); }));
+  }
+
+  // pinned stages: manifesto, projects, leadership
+  const pinned = () => matchMedia("(min-width: 901px) and (min-height: 600px)").matches;
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  let workIdx = null;                                  // null: nothing chosen yet (-1 means "unpinned, show all")
+  function sizeStages() {                               // the leadership section is as tall as its track is wide
+    const lead = $("#site-leadership"); if (!lead) return;
+    const track = lead.querySelector(".lead-track");
+    lead.style.height = pinned() ? `${innerHeight + Math.max(0, track.scrollWidth - innerWidth + 80)}px` : "";
+  }
+  addEventListener("resize", () => { sizeStages(); workIdx = null; stageFX(); });
+  const progressOf = sec => clamp01((scroller.scrollTop - sec.offsetTop - $("#site").offsetTop) / Math.max(1, sec.offsetHeight - innerHeight));
+  function workGo(i) {
+    const sec = $("#site-work"), n = C.projects.length;
+    if (!pinned()) { sec.querySelectorAll(".wp")[i]?.scrollIntoView({ behavior: smooth(), block: "start" }); return; }
+    scroller.scrollTo({ top: $("#site").offsetTop + sec.offsetTop + (i + 0.5) / n * (sec.offsetHeight - innerHeight), behavior: smooth() });
+  }
+  function stageFX() {
+    if (!siteBuilt) return;
+    const pin = pinned();
+    // manifesto: words light up in reading order
+    const mf = $("#site-manifesto");
+    if (mf) {
+      const words = mf.querySelectorAll(".mw"), n = words.length;
+      const p = pin ? progressOf(mf) : 1;
+      const lit = p * (n + 6) * 1.05;
+      words.forEach((w, i) => { const o = (0.14 + 0.86 * clamp01(lit - i)).toFixed(3); if (w.style.opacity !== o) w.style.opacity = o; });
+    }
+    // projects: whichever slot you're in has the stage
+    const work = $("#site-work");
+    if (work) {
+      const n = C.projects.length, p = pin ? progressOf(work) : 0;
+      const idx = pin ? Math.min(n - 1, Math.floor(p * n)) : -1;
+      work.style.setProperty("--wp", p.toFixed(4));
+      work.style.setProperty("--fill", `${(clamp01(p * n - Math.max(0, idx)) * 100).toFixed(1)}%`);
+      if (idx !== workIdx) {
+        workIdx = idx;
+        work.querySelectorAll(".wp").forEach((el, i) => el.classList.toggle("on", !pin || i === idx));
+        work.querySelectorAll("[data-slot]").forEach((b, i) => b.classList.toggle("on", i === idx));
+        work.style.setProperty("--idx", Math.max(0, idx));
+      }
+    }
+    // leadership: vertical scroll becomes sideways travel
+    const lead = $("#site-leadership");
+    if (lead) {
+      const track = lead.querySelector(".lead-track");
+      if (pin) {
+        const dist = Math.max(0, track.scrollWidth - innerWidth + 80);
+        track.style.transform = `translate3d(${(-progressOf(lead) * dist).toFixed(1)}px, 0, 0)`;
+        if (!reduced) track.querySelectorAll(".badge").forEach(c => {
+          const r = c.getBoundingClientRect(), off = (r.left + r.width / 2 - innerWidth / 2) / innerWidth;
+          c.style.rotate = `${(off * 5).toFixed(2)}deg`;
+        });
+      } else track.style.transform = "";
+    }
   }
 
   // scroll-linked motion: the desk sinks away, the hero drifts, the marquee slides, the mark fills as you read
@@ -847,7 +1033,7 @@
   const smooth = () => (reduced ? "auto" : "smooth");
   function jumpTo(id) {
     const el = $("#" + id); if (!el) return;
-    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 80;   // leave room for the taskbar
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - (el.hasAttribute("data-pin") && pinned() ? 0 : 80);   // leave room for the taskbar
     scroller.scrollTo({ top, behavior: smooth() });
   }
   function toTop() { scroller.scrollTo({ top: 0, behavior: smooth() }); }
@@ -876,9 +1062,23 @@
   }
   let tbTick = false;
   scroller.addEventListener("scroll", () => {
-    if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; placeTaskbar(); if (!reduced) scrollFX(); }); }
+    if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; placeTaskbar(); stageFX(); if (!reduced) scrollFX(); }); }
   }, { passive: true });
   addEventListener("resize", placeTaskbar);
+  // the taskbar floats outside the page; wheel over it still moves the page
+  TB.addEventListener("wheel", e => {
+    if (e.ctrlKey) return;
+    e.preventDefault();
+    scroller.scrollBy({ top: e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1), left: 0 });
+  }, { passive: false });
+  // "see it in detail": from a window or the lanyard wall down to its part of the website
+  document.addEventListener("click", e => {
+    const m = e.target.closest("[data-more]");
+    if (!m) return;
+    e.preventDefault();
+    if (!$("#idwall").hidden) closeIDWall();
+    jumpTo(m.dataset.more);
+  });
 
   function goToSite() {                                        // scroll exactly far enough for the taskbar to dock on top
     $("#tbMark").classList.add("used");                       // the first-visit tip has done its job
