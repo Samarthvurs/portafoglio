@@ -111,7 +111,6 @@
   const ICONS = {
     projects: `<circle class="blot" cx="26" cy="28" r="20"/><path d="M5 14.5h13l4 5h21v20.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 22h38" stroke="currentColor" stroke-width="1.4"/>`,
     about: `<circle class="blot" cx="24" cy="26" r="20"/><rect x="10" y="5" width="28" height="38" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="24" cy="19" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14.5 37c1.8-6 5.4-8.5 9.5-8.5s7.7 2.5 9.5 8.5" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
-    articles: `<circle class="blot" cx="24" cy="26" r="20"/><path d="M15 9V5h26v32h-4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="8" y="9" width="29" height="34" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14 18h17M14 24h17M14 30h11" stroke="currentColor" stroke-width="1.4"/>`,
     contact: `<circle class="blot" cx="24" cy="26" r="20"/><rect x="5" y="12" width="38" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 13.5 24 27l18.5-13.5" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
     activities: `<circle class="blot" cx="24" cy="28" r="20"/><path d="M19 15 23 2M29 15 25 2" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="14" width="26" height="32" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="20" y="17.5" width="8" height="2" rx="1" fill="currentColor"/><circle cx="24" cy="28" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M17 39h14M19 42.5h10" stroke="currentColor" stroke-width="1.4"/>`,
     resume: `<circle class="blot" cx="24" cy="26" r="20"/><path d="M11 5h19l8 8v30H11z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v8h8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M16 20h12M16 25h16M16 30h16M16 35h10" stroke="currentColor" stroke-width="1.4"/>`,
@@ -121,14 +120,13 @@
   const APPS = {
     projects: { label: "projects", file: "samarth/", title: "files", w: 780, h: 540 },
     about: { label: "about me", short: "about", file: "about_me.txt", title: "about me", w: 700, h: 540 },
-    articles: { label: "articles", file: "articles/", title: "articles", w: 680, h: 500 },
     contact: { label: "contact", file: "contact.card", title: "contact", w: 600, h: 500 },
     activities: { label: "activities", file: "activities &\nleadership", special: true },
     resume: { label: "résumé", file: "resume.pdf", title: "résumé", w: 780, h: 600 },
     terminal: { label: "terminal", file: "terminal", title: "terminal", w: 640, h: 420 }
   };
-  const DESK_ORDER = ["about", "projects", "articles", "activities", "resume", "terminal", "contact"];
-  const TASKBAR_ORDER = ["projects", "articles", "about", "contact"];
+  const DESK_ORDER = ["about", "projects", "activities", "resume", "terminal", "contact"];
+  const TASKBAR_ORDER = ["projects", "about", "contact"];
 
   let built = false;
   function buildDesktop() {
@@ -425,22 +423,11 @@
         <div class="fx-main">
           <aside class="fx-side" aria-label="Places">
             <span class="fx-side-h">places</span>
-            ${["", "about", "projects", "leadership", "writing"].map(p => `<button data-fx-place="${p}">${p || "samarth"}</button>`).join("")}
+            ${["", "about", "projects", "leadership"].map(p => `<button data-fx-place="${p}">${p || "samarth"}</button>`).join("")}
           </aside>
           <div class="fx-view" aria-live="polite"></div>
         </div>
       </div>`;
-    },
-    articles() {
-      return `
-        <p class="kicker">writing</p>
-        <h2 class="display">Notes &amp; <em>articles.</em></h2>
-        ${C.articles.map(a => `
-          <a class="art" href="${esc(a.url)}" target="_blank" rel="noopener">
-            <span class="art-date">${esc(a.date)}</span>
-            <span class="art-title">${esc(a.title)}</span>
-            <span class="art-read">${esc(a.read)} ↗</span>
-          </a>`).join("")}`;
     },
     contact() {
       const K = C.contact;
@@ -539,7 +526,6 @@
           : [doc("not-public-yet.txt", "private", p, "", `projects/${slug(p.title)}/source`)] }
       ] })) },
       { name: "leadership", kind: "dir", children: [...C.activities.map(a => doc(`${slug(a.role)}.md`, "role", a, a.org, "leadership")), app("lanyards.app", "activities", "id cards")] },
-      { name: "writing", kind: "dir", children: [app("articles.app", "articles")] },
       app("resume.pdf", "resume"),
       app("contact.card", "contact")
     ] };
@@ -620,8 +606,8 @@
       body.scrollTop = body.scrollHeight;
     };
     const link = (url, label) => `<a href="${esc(url)}" ${url.startsWith("mailto") ? "" : 'target="_blank" rel="noopener"'}>${esc(label)}</a>`;
-    const FILES = ["about_me.txt", "projects/", "articles/", "activities/", "resume.pdf", "contact.card"];
-    const OPENABLE = { about: "about", "about_me.txt": "about", projects: "projects", "projects/": "projects", articles: "articles", "articles/": "articles",
+    const FILES = ["about_me.txt", "projects/", "activities/", "resume.pdf", "contact.card"];
+    const OPENABLE = { about: "about", "about_me.txt": "about", projects: "projects", "projects/": "projects",
       activities: "activities", "activities/": "activities", leadership: "activities", resume: "resume", "resume.pdf": "resume", cv: "resume",
       contact: "contact", "contact.card": "contact", terminal: "terminal" };
 
@@ -637,7 +623,6 @@
         const dir = (a[0] || "").replace(/\/$/, "");
         if (!dir) return print(FILES.map(f => f.endsWith("/") ? `<span class="t-acc">${f}</span>` : f).join("   "));
         if (dir === "projects") return C.projects.forEach((p, i) => print(`${String(i + 1).padStart(2, "0")}  ${esc(p.title)}  <span class="t-dim">${esc(p.blurb)}</span>`));
-        if (dir === "articles") return C.articles.forEach(x => print(`${esc(x.date)}  ${esc(x.title)}`));
         if (dir === "activities") return C.resume.leadership.forEach(x => print(`${esc(x.title)}  <span class="t-dim">${esc(x.sub)} · ${esc(x.when)}</span>`));
         print(`ls: ${esc(dir)}: no such directory`, "t-err");
       }],

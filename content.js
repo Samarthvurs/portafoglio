@@ -132,16 +132,11 @@ window.PORTFOLIO = {
         "This scrolling site beneath it, staged and animated in plain CSS and JS",
         "No frameworks — plain HTML, CSS and JavaScript"
       ],
-      detail: "A portfolio built as a minimal operating system: a multilingual greeting, a sign-in, and a desktop where projects, writing, a résumé and a terminal open as draggable windows. No frameworks — plain HTML, CSS and JS.",
+      detail: "A portfolio built as a minimal operating system: a multilingual greeting, a sign-in, and a desktop where projects, a résumé and a terminal open as draggable windows. No frameworks — plain HTML, CSS and JS.",
       links: [{ label: "GitHub", url: "https://github.com/Samarthvurs/portafoglio" }]
     }
   ],
 
-  articles: [
-    { title: "[Article title]", date: "[Mon YYYY]", read: "5 min", url: "#" },
-    { title: "[Article title]", date: "[Mon YYYY]", read: "4 min", url: "#" },
-    { title: "[Article title]", date: "[Mon YYYY]", read: "7 min", url: "#" }
-  ],
 
   contact: {
     line: "Let's make something.",
