@@ -875,46 +875,38 @@
   }
 
   // projects: one pinned stage, each project takes its turn in focus as you scroll
+  // projects: a plain, readable index — one row each, with real links
+  const LINK_IC = {
+    github: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5Z" fill="currentColor"/></svg>',
+    web: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  const linkIcon = url => /github\.com/.test(url) ? LINK_IC.github : /youtu/.test(url) ? LINK_IC.play : LINK_IC.web;
   function workHTML() {
-    const P = C.projects, n = P.length;
+    const P = C.projects;
     return `
-      <section class="site-sec work" id="site-work" data-pin style="--n:${n}">
-        <div class="work-pin">
-          <div class="work-side">
-            <p class="kicker">selected work · ${pad2(n)}</p>
-            <h2 class="display">Made, not <em>mocked up.</em></h2>
-            <ol class="work-list">${P.map((p, i) => `
-              <li><button data-slot="${i}"><span class="wl-num">${pad2(i + 1)}</span><span class="wl-title">${esc(p.title)}</span></button></li>`).join("")}
-            </ol>
-            <div class="work-count" aria-hidden="true">
-              <span class="wc-roll"><span class="wc-col">${P.map((_, i) => `<span>${pad2(i + 1)}</span>`).join("")}</span></span>
-              <span class="wc-of">/ ${pad2(n)}</span>
+      <section class="site-sec pj" id="site-work">
+        <header class="pj-head">
+          <p class="kicker">projects · ${pad2(P.length)}</p>
+          <h2 class="display">Things I've <em>built.</em></h2>
+        </header>
+        <ol class="pj-list">${P.map((p, i) => `
+          <li class="pj-row">
+            <span class="pj-num" aria-hidden="true">${pad2(i + 1)}</span>
+            <div class="pj-main">
+              <p class="pj-meta">${esc(p.kind || "")}${p.year ? ` <i>·</i> ${esc(p.year)}` : ""}${p.role ? ` <i>·</i> ${esc(p.role)}` : ""}</p>
+              <h3 class="pj-title">${esc(p.title)}</h3>
+              <p class="pj-blurb">${esc(p.blurb)}</p>
+              <ul class="pj-built">${(p.built || [p.detail]).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+              <ul class="pj-tags" aria-label="Built with">${p.tags.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
             </div>
-            <div class="work-bar" aria-hidden="true"><i></i></div>
-          </div>
-          <div class="work-stage">${P.map((p, i) => `
-            <article class="wp" data-i="${i}">
-              <span class="wp-big" aria-hidden="true">${pad2(i + 1)}</span>
-              <p class="wp-kind">${esc(p.kind || "")}${p.year ? ` · ${esc(p.year)}` : ""}</p>
-              <h3 class="wp-title">${esc(p.title)}</h3>
-              <p class="wp-blurb">${esc(p.blurb)}</p>
-              <div class="wp-cols">
-                <div>
-                  ${p.problem ? `<span class="wp-label">the problem</span><p class="wp-p">${esc(p.problem)}</p>` : ""}
-                  ${p.role ? `<span class="wp-label">role</span><p class="wp-p">${esc(p.role)}</p>` : ""}
-                </div>
-                <div>
-                  <span class="wp-label">what I built</span>
-                  <ol class="wp-built">${(p.built || [p.detail]).map((b, k) => `<li style="--k:${k}">${esc(b)}</li>`).join("")}</ol>
-                </div>
-              </div>
-              <div class="wp-foot">
-                <ol class="wp-pipe" aria-label="Stack">${p.tags.map((t, k) => `<li style="--k:${k}"><i></i><span>${esc(t)}</span></li>`).join("")}</ol>
-                ${p.links.length ? `<div class="links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : ""}
-              </div>
-            </article>`).join("")}
-          </div>
-        </div>
+            <div class="pj-links">${p.links.length
+              ? p.links.map(l => `<a class="pj-link" href="${esc(l.url)}" target="_blank" rel="noopener">${linkIcon(l.url)}<span>${esc(l.label)}</span><b aria-hidden="true">↗</b></a>`).join("")
+              : `<span class="pj-private">code is private<br>happy to walk you through it</span>`}
+            </div>
+          </li>`).join("")}
+        </ol>
+        <a class="pj-more" href="https://github.com/Samarthvurs" target="_blank" rel="noopener">more on GitHub <b aria-hidden="true">↗</b></a>
       </section>`;
   }
 
@@ -977,14 +969,11 @@
       const j = e.target.closest("[data-jump]");
       if (j) { e.preventDefault(); jumpTo(j.dataset.jump); }
       if (e.target.closest("[data-top]")) toTop();
-      const slot = e.target.closest("[data-slot]");
-      if (slot) workGo(+slot.dataset.slot);
       if (e.target.closest("[data-lanyards]")) { toTop(); setTimeout(() => openApp("activities"), reduced ? 0 : 900); }
     });
     // the email scrambles itself when you point at it
     $("#site").querySelectorAll("[data-scramble]").forEach(el => el.closest("a").addEventListener("pointerenter", () => decode(el, 0)));
     splitText($("#siteBody .finale-big"), "ch");
-    $("#siteBody").querySelectorAll(".wp-title").forEach(h => splitText(h, "t"));   // own mode: the stage drives it, not section reveals
     sizeStages();
     // text + item choreography, played once as each part scrolls in
     splitText($("#siteIntro .in-name"), "ch");
@@ -993,7 +982,7 @@
     const io = new IntersectionObserver(entries => entries.forEach(en => {
       if (!en.isIntersecting) return;
       en.target.classList.add("seen"); io.unobserve(en.target);
-      en.target.querySelectorAll(":scope > .kicker, :scope .work-side > .kicker, :scope .lead-head > .kicker").forEach(k => decode(k, 120));
+      en.target.querySelectorAll(":scope > .kicker, :scope .pj-head > .kicker, :scope .lead-head > .kicker").forEach(k => decode(k, 120));
     }), opts);
     $("#site").querySelectorAll(".site-sec, .intro").forEach(sec => io.observe(sec));
     // each item comes in as it reaches the screen; ones arriving together step in one after another
@@ -1006,26 +995,21 @@
       });
     }, opts);
     $("#siteBody").querySelectorAll(".site-sec").forEach(sec =>
-      sec.querySelectorAll(".prose, .proj, .badge, .art, .chan, .cv-item, .cv-skill, .cv-certs li, .about-grid > *, .chip")
-        .forEach(el => { if (el.closest(".work-stage")) return; el.classList.add("stag"); items.observe(el); }));
+      sec.querySelectorAll(".prose, .proj, .pj-row, .badge, .art, .chan, .cv-item, .cv-skill, .cv-certs li, .about-grid > *, .chip")
+        .forEach(el => { el.classList.add("stag"); items.observe(el); }));
   }
 
   // pinned stages: intro, projects, leadership
   const pinned = () => matchMedia("(min-width: 901px) and (min-height: 600px)").matches;
   const clamp01 = v => Math.max(0, Math.min(1, v));
-  let workIdx = null, introK = null;                                  // null: nothing chosen yet (-1 means "unpinned, show all")
+  let introK = null;
   function sizeStages() {                               // the leadership section is as tall as its track is wide
     const lead = $("#site-leadership"); if (!lead) return;
     const track = lead.querySelector(".lead-track");
     lead.style.height = pinned() ? `${innerHeight + Math.max(0, track.scrollWidth - innerWidth + 80)}px` : "";
   }
-  addEventListener("resize", () => { sizeStages(); workIdx = null; introK = null; stageFX(); });
+  addEventListener("resize", () => { sizeStages(); introK = null; stageFX(); });
   const progressOf = sec => clamp01((scroller.scrollTop - sec.offsetTop - $("#site").offsetTop) / Math.max(1, sec.offsetHeight - innerHeight));
-  function workGo(i) {
-    const sec = $("#site-work"), n = C.projects.length;
-    if (!pinned()) { sec.querySelectorAll(".wp")[i]?.scrollIntoView({ behavior: smooth(), block: "start" }); return; }
-    scroller.scrollTo({ top: $("#site").offsetTop + sec.offsetTop + (i + 0.5) / n * (sec.offsetHeight - innerHeight), behavior: smooth() });
-  }
   // the cards hang from a rail: moving the rail swings them, then they settle like the lanyards on the desk
   let leadX = null, sway = 0, swayV = 0, swayRAF = null, swayT = 0;
   function swayKick(dx) {
@@ -1061,20 +1045,6 @@
       // the veil turns dark while the case file sits under the nav
       const r = intro.getBoundingClientRect();
       $("#navVeil").classList.toggle("dark", r.top <= 0 && r.bottom > 112);
-    }
-    // projects: whichever slot you're in has the stage
-    const work = $("#site-work");
-    if (work) {
-      const n = C.projects.length, p = pin ? progressOf(work) : 0;
-      const idx = pin ? Math.min(n - 1, Math.floor(p * n)) : -1;
-      work.style.setProperty("--wp", p.toFixed(4));
-      work.style.setProperty("--fill", `${(clamp01(p * n - Math.max(0, idx)) * 100).toFixed(1)}%`);
-      if (idx !== workIdx) {
-        workIdx = idx;
-        work.querySelectorAll(".wp").forEach((el, i) => el.classList.toggle("on", !pin || i === idx));
-        work.querySelectorAll("[data-slot]").forEach((b, i) => b.classList.toggle("on", i === idx));
-        work.style.setProperty("--idx", Math.max(0, idx));
-      }
     }
     // leadership: vertical scroll becomes sideways travel
     const lead = $("#site-leadership");

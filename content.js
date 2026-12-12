@@ -83,6 +83,25 @@ window.PORTFOLIO = {
       links: []
     },
     {
+      title: "Clipit",
+      year: "2025",
+      tags: ["JavaScript", "Chrome Extensions API", "HTML", "CSS"],
+      blurb: "A clipboard that floats on any webpage — drop in text, links and images, export it all as a PDF.",
+      kind: "browser extension",
+      role: "Design & code · solo",
+      problem: "Research means copying from twenty tabs into nowhere in particular.",
+      built: [
+        "A draggable floating icon that opens into a drop zone on any page — drag, drop or paste text and images",
+        "A toolbar popup to add notes, clear everything and export the whole clipboard as a PDF",
+        "Everything stored locally in the browser, with the page and popup talking over extension messaging"
+      ],
+      detail: "A Chrome/Edge extension for collecting research: a floating, draggable clipboard on every page that takes text, links and images by drag-and-drop or paste, plus a toolbar popup to manage items and export them as a PDF. All data stays local in the browser.",
+      links: [
+        { label: "GitHub", url: "https://github.com/Samarthvurs/Clipit" },
+        { label: "Demo video", url: "https://youtu.be/PwszbVKQZ8M" }
+      ]
+    },
+    {
       title: "Portafoglio",
       year: "2026",
       tags: ["HTML", "CSS", "JavaScript"],
@@ -97,7 +116,7 @@ window.PORTFOLIO = {
         "No frameworks — plain HTML, CSS and JavaScript"
       ],
       detail: "A portfolio built as a minimal operating system: a multilingual greeting, a sign-in, and a desktop where projects, writing, a résumé and a terminal open as draggable windows. No frameworks — plain HTML, CSS and JS.",
-      links: [{ label: "source", url: "https://github.com/Samarthvurs/portafoglio" }]
+      links: [{ label: "GitHub", url: "https://github.com/Samarthvurs/portafoglio" }]
     }
   ],
 
