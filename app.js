@@ -89,6 +89,7 @@
     const boot = $("#boot");
     boot.classList.add("out");
     setTimeout(() => boot.remove(), 1100);
+    buildSite();
     placeTaskbar();
   }
 
@@ -130,7 +131,6 @@
   function buildDesktop() {
     if (built) return; built = true;
     $("#watermark").textContent = C.firstName;
-    $("#deskOwner").textContent = `${C.firstName.toLowerCase()}'s desk`;
 
     // icons
     const wrap = $("#icons");
@@ -158,7 +158,7 @@
       b.addEventListener("click", () => taskbarClick(id));
       tb.appendChild(b);
     });
-    $("#tbMark").addEventListener("click", () => (inSite ? setLocked(true) : goToSite()));   // laptop ↓ website, website ↑ desk
+    $("#tbMark").addEventListener("click", () => (inSite ? toTop() : goToSite()));   // laptop ↓ website, website ↑ desk
     $("#tbTheme").addEventListener("click", e => setTheme(isDark() ? "light" : "dark", e.currentTarget));
     syncThemeButton();
 
@@ -192,7 +192,7 @@
   /* generic pointer dragging (icons, sticky note, window bars) */
   function makeDraggable(target, handle, { onClick, onStart, canDrag = () => true, bounds }) {
     handle.addEventListener("pointerdown", e => {
-      if (e.button !== 0 || e.target.closest(".win-ctrl")) return;
+      if (e.button !== 0 || e.target.closest(".win-ctrl, .note-act")) return;
       onStart && onStart();
       const startX = e.clientX, startY = e.clientY;
       const r = target.getBoundingClientRect();
@@ -575,7 +575,7 @@
       history: ["what you've typed", () => history.forEach((h, i) => print(`${String(i + 1).padStart(3)}  ${esc(h)}`))],
       clear: ["clean the screen", () => { out.innerHTML = ""; }],
       exit: ["close the terminal", () => close("terminal")],
-      site: ["scroll down to the website", () => { print("unlocking… scrolling down.", "t-dim"); setTimeout(goToSite, 300); }],
+      site: ["scroll down to the website", () => { print("scrolling down to the website…", "t-dim"); setTimeout(goToSite, 300); }],
       // hidden ones
       namaste: [null, () => CMDS.hello[1]()],
       sudo: [null, () => print("nice try. this desk runs on trust, not root.", "t-dim")],
@@ -638,92 +638,42 @@
     else { root.classList.add("theming"); apply(); setTimeout(() => root.classList.remove("theming"), 600); }
   }
 
-  /* ---------------- cursor: ink dot + fading trail ---------------- */
+  /* ---------------- cursor: a gliding ink arrow ---------------- */
   (function initCursor() {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const root = document.documentElement, dot = $("#cursor"), ring = $("#cring"), label = $("#cringLabel");
+    const root = document.documentElement, arrow = $("#cursor");
     root.classList.add("custom-cursor");
     const HOVER = "a, button, .icon, .win-bar, .card-wrap, .note, [role=button], label.term-line";
     const TEXT = ".term, input, textarea";
-    // what a click will do, said inside the ring
-    function labelFor(t) {
-      if (t.closest(".tb-mark")) return $("#taskbar").classList.contains("on-site") ? "desk ↑" : "site ↓";
-      if (t.closest(".icon")) return "open";
-      if (t.closest(".card-wrap")) return "flip";
-      if (t.closest(".proj-row")) return t.closest(".proj-row").getAttribute("aria-expanded") === "true" ? "less" : "more";
-      if (t.closest('a[href^="mailto"]')) return "write";
-      if (t.closest("[data-jump]")) return "go ↓";
-      if (t.closest('a[target="_blank"]')) return "visit ↗";
-      if (t.closest(".win-bar") && !t.closest("button")) return "drag";
-      if (t.closest(".note")) return "drag";
-      return "";
+    // the arrow glides after the mouse and leans a little into fast sideways moves
+    let mx = -100, my = -100, x = -100, y = -100, tilt = 0, raf = null, last = 0;
+    function glide(now) {
+      const dt = Math.min(48, now - (last || now - 16.67)); last = now;
+      const k = reduced ? 1 : 1 - Math.pow(1 - 0.38, dt / 16.67);
+      const px = x;
+      x += (mx - x) * k; y += (my - y) * k;
+      const want = Math.max(-14, Math.min(14, (x - px) * 0.9));
+      tilt += (want - tilt) * (1 - Math.pow(1 - 0.18, dt / 16.67));
+      arrow.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${tilt.toFixed(2)}deg)`;
+      if (Math.abs(mx - x) + Math.abs(my - y) > 0.1 || Math.abs(tilt) > 0.05) raf = requestAnimationFrame(glide);
+      else { raf = null; last = 0; }
     }
-
-    // the ring trails the dot a little, then settles
-    let mx = -100, my = -100, rx = -100, ry = -100, ringRAF = null, last = 0;
-    function follow(now) {
-      const dt = Math.min(64, now - (last || now)); last = now;
-      const k = 1 - Math.pow(1 - 0.2, dt / 16.67);
-      rx += (mx - rx) * k; ry += (my - ry) * k;
-      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-      if (Math.abs(mx - rx) + Math.abs(my - ry) > 0.2) ringRAF = requestAnimationFrame(follow);
-      else { ringRAF = null; last = 0; }
-    }
-
-    const canvas = $("#trail"), ctx = canvas.getContext("2d");
-    const LIFE = 520;
-    let pts = [], raf = null, rgb = "74,74,74";
-    function size() {
-      const dpr = window.devicePixelRatio || 1;            // re-run on zoom too, so the trail stays crisp
-      canvas.width = Math.round(innerWidth * dpr);
-      canvas.height = Math.round(innerHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    size(); addEventListener("resize", size);
-    function draw(now) {
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      pts = pts.filter(p => now - p.t < LIFE);
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      for (let i = 1; i < pts.length; i++) {
-        const k = 1 - (now - pts[i].t) / LIFE;
-        ctx.strokeStyle = `rgba(${rgb},${(k * 0.32).toFixed(3)})`;
-        ctx.lineWidth = 0.6 + k * 4.2;
-        ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
-      }
-      raf = pts.length ? requestAnimationFrame(draw) : null;
-    }
-
     function update(t) {
       const text = !!t?.closest(TEXT);
-      const word = !text && t ? labelFor(t) : "";
-      const hover = !text && !word && !!t?.closest(HOVER);
-      if (word) label.textContent = word;
-      dot.classList.toggle("text", text);
-      ring.classList.toggle("text", text);
-      ring.classList.toggle("label", !!word);
-      dot.classList.toggle("hide", !!word);
-      ring.classList.toggle("hover", hover);
+      arrow.classList.toggle("text", text);
+      arrow.classList.toggle("hover", !text && !!t?.closest(HOVER));
     }
-
     addEventListener("pointermove", e => {
       if (e.pointerType !== "mouse") return;
       mx = e.clientX; my = e.clientY;
-      if (rx < -50) { rx = mx; ry = my; }
-      dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
-      dot.classList.add("on"); ring.classList.add("on");
-      if (!ringRAF) ringRAF = requestAnimationFrame(follow);
+      if (x < -50) { x = mx; y = my; }
+      arrow.classList.add("on");
+      if (!raf) raf = requestAnimationFrame(glide);
       update(e.target instanceof Element ? e.target : null);
-      if (reduced || $("#desktop").hidden || $("#scroller").scrollTop > 0) return;
-      if (!pts.length) rgb = getComputedStyle(root).getPropertyValue("--trail").trim() || rgb;
-      pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-      if (!raf) raf = requestAnimationFrame(draw);
     }, { passive: true });
-    addEventListener("pointerdown", () => { dot.classList.add("down"); ring.classList.add("down"); });
-    addEventListener("pointerup", e => {
-      dot.classList.remove("down"); ring.classList.remove("down");
-      setTimeout(() => update(document.elementFromPoint(mx, my)), 30);   // e.g. "more" becomes "less"
-    });
-    root.addEventListener("mouseleave", () => { dot.classList.remove("on"); ring.classList.remove("on"); });
+    addEventListener("pointerdown", () => arrow.classList.add("down"));
+    addEventListener("pointerup", () => arrow.classList.remove("down"));
+    root.addEventListener("mouseleave", () => arrow.classList.remove("on"));
     let sTick = false;                                   // content moving under a still pointer: re-read what's there
     addEventListener("scroll", () => {
       if (sTick || mx < 0) return; sTick = true;
@@ -784,7 +734,7 @@
   }
 
   /* ---------------- one page: desktop on top, website below; the taskbar rides up between them ---------------- */
-  let siteBuilt = false, locked = true, inSite = false, pendingLock = false;
+  let siteBuilt = false, inSite = false;
   const scroller = $("#scroller"), TB = $("#taskbar");
   const SECTIONS = ["about", "work", "leadership", "resume", "writing", "contact"];
   const SECTION_FOR = { projects: "site-work", articles: "site-writing", about: "site-about", contact: "site-contact" };
@@ -926,37 +876,22 @@
   }
   let tbTick = false;
   scroller.addEventListener("scroll", () => {
-    if (pendingLock && scroller.scrollTop <= 1) finishLock();
     if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; placeTaskbar(); if (!reduced) scrollFX(); }); }
   }, { passive: true });
   addEventListener("resize", placeTaskbar);
 
-  function setLocked(v) {
-    $("#tbMark").classList.add("used");                       // hide the first-visit tip once it's been used
-    if (!v) {
-      locked = false; pendingLock = false;
-      buildSite();
-      $("#site").hidden = false;
-      scroller.classList.remove("locked");
-      scroller.focus({ preventScroll: true });
-    } else {
-      locked = true;
-      if (scroller.scrollTop <= 1) finishLock();
-      else { pendingLock = true; toTop(); setTimeout(finishLock, 1400); }
-    }
-  }
-  function finishLock() {
-    if (!locked) return;
-    pendingLock = false;
-    scroller.scrollTop = 0;
-    scroller.classList.add("locked");
-    $("#site").hidden = true;
-    placeTaskbar();
-  }
   function goToSite() {                                        // scroll exactly far enough for the taskbar to dock on top
-    setLocked(false);
+    $("#tbMark").classList.add("used");                       // the first-visit tip has done its job
     requestAnimationFrame(() => scroller.scrollTo({ top: $("#site").offsetTop, behavior: smooth() }));
   }
+  // "skip to main content": from the keyboard link at the top, or the sticky note
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-skip]")) return;
+    e.preventDefault();
+    enterDesktop();
+    goToSite();
+    setTimeout(() => { const h = $("#site-top"); h.tabIndex = -1; h.focus({ preventScroll: true }); }, reduced ? 0 : 700);
+  });
 
   /* ---------------- activities & leadership: lanyards ---------------- */
   let swingRAF = null, swings = [];
