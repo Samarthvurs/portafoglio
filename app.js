@@ -869,7 +869,7 @@
             <p class="in-hi">${esc(I.hello)}</p>
             <h1 class="in-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
           </div>
-          ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="307" height="360"><span class="in-scan" style="--src:url('${esc(C.avatar)}')"></span></figure>` : ""}
+          ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="307" height="360"></figure>` : ""}
           <p class="in-file">${esc(I.file)}</p>
           ${I.stanzas.map((lines, k) => `
             <div class="in-st" data-k="${k}" data-side="${k % 2 ? "right" : "left"}">
@@ -1065,9 +1065,6 @@
         intro.querySelectorAll(".in-st").forEach((st, i) => st.classList.toggle("on", i === k));
         intro.dataset.side = k < 0 ? "" : (k % 2 ? "right" : "left");
         intro.querySelector(".in-count-n").textContent = pad2(k + 1);
-        const fig = intro.querySelector(".in-fig");
-        if (fig && !reduced) { fig.classList.remove("jolt"); void fig.offsetWidth; fig.classList.add("jolt"); }
-        if (k >= 0) intro.querySelectorAll(`.in-st[data-k="${k}"] .in-line`).forEach((l, j) => decode(l, 90 + j * 140));
       }
       // the veil turns dark while the case file sits under the nav
       const r = intro.getBoundingClientRect();

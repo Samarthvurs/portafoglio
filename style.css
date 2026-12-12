@@ -694,21 +694,6 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
 .intro[data-side="right"] { --lean: -4vw; }
 .in-pic {
   display: block; width: 100%; height: auto;
-  filter: grayscale(.15) contrast(1.08) drop-shadow(5px 0 0 rgba(255,45,110,.5)) drop-shadow(-5px 0 0 rgba(40,210,255,.5));
-}
-.in-scan { /* holographic scanlines, cut to the portrait's shape */
-  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: overlay; opacity: .9;
-  background:
-    repeating-linear-gradient(0deg, rgba(0,0,0,.55) 0 1px, transparent 1px 3px),
-    linear-gradient(160deg, #ff2d6e, #7a5cff 35%, #2bd2ff 60%, #b8ff3d 85%);
-  -webkit-mask: var(--src) center / 100% 100% no-repeat; mask: var(--src) center / 100% 100% no-repeat;
-}
-.in-fig.jolt .in-pic { animation: jolt .38s steps(2) 1; }
-@keyframes jolt {
-  0% { translate: 0 0; filter: drop-shadow(10px 0 0 rgba(255,45,110,.7)) drop-shadow(-10px 0 0 rgba(40,210,255,.7)); }
-  33% { translate: -6px 2px; clip-path: inset(10% 0 40% 0); }
-  66% { translate: 5px -2px; clip-path: inset(50% 0 8% 0); }
-  100% { translate: 0 0; clip-path: none; }
 }
 
 .in-file, .in-count {
@@ -726,13 +711,16 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
 .in-line {
   font-family: var(--sans); font-weight: 700; text-transform: uppercase; letter-spacing: -.005em;
   font-size: clamp(13px, 1.3vw, 18px); line-height: 1.5; max-width: 34ch;
-  opacity: 0; translate: 0 10px; transition: opacity .3s, translate .3s;
+  opacity: 0; filter: blur(6px); transition: opacity .25s, filter .25s, clip-path .25s;
 }
 .in-line:first-child { font-family: var(--serif); font-weight: 400; text-transform: none; font-size: clamp(30px, 3.4vw, 50px); line-height: 1.05; color: #A3B4C6; margin-bottom: 10px; letter-spacing: 0; }
-.in-st.on .in-line { opacity: 1; translate: none; transition: opacity .6s var(--ease) calc(.08s + var(--j) * 120ms), translate .6s var(--ease) calc(.08s + var(--j) * 120ms); }
-.in-st[data-side="left"] .in-line { translate: 14px 0; }
-.in-st[data-side="right"] .in-line { translate: -14px 0; }
-.in-st.on .in-line { translate: none; }
+/* each line is wiped on from the portrait's side outward, then comes into focus */
+.in-st[data-side="left"] .in-line { clip-path: inset(0 0 0 100%); }
+.in-st[data-side="right"] .in-line { clip-path: inset(0 100% 0 0); }
+.in-st.on .in-line {
+  opacity: 1; filter: none; clip-path: inset(0 0 0 0);
+  transition: clip-path .9s cubic-bezier(.7, 0, .2, 1) calc(.1s + var(--j) * 160ms), opacity .2s linear calc(.1s + var(--j) * 160ms), filter .9s var(--ease) calc(.25s + var(--j) * 160ms);
+}
 
 /* ============ documents opened from files ============ */
 .doc .display { font-size: clamp(36px, 4.4vw, 50px); }
