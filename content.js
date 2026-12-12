@@ -63,7 +63,7 @@ window.PORTFOLIO = {
         "Worked in an agile team with code reviews throughout"
       ],
       detail: "I designed the application database on Azure Cosmos DB (users, subjects, uploaded files and async processing states) and built the full AI document pipeline: secure uploads, text extraction, cloud storage and automatic generation of learning resources with Azure OpenAI. Built in an agile team with code reviews throughout.",
-      links: []
+      links: [{ label: "GitHub", url: "https://github.com/Z33xD/studytubby" }]
     },
     {
       title: "Battery Intelligence Platform",
@@ -80,7 +80,24 @@ window.PORTFOLIO = {
         "A Streamlit dashboard for analytics"
       ],
       detail: "An end-to-end machine-learning pipeline for electric-vehicle battery health: data ingestion, preprocessing and feature engineering, regression models with SHAP explainability, a FastAPI backend for inference and a Streamlit dashboard for analytics.",
-      links: []
+      links: [{ label: "GitHub", url: "https://github.com/Samarthvurs/battery-intelligence-platform" }]
+    },
+    {
+      title: "El Plan STEM",
+      year: "2025",
+      tags: ["Django", "MongoDB", "Google Gemini", "sentence-transformers", "TensorFlow", "scikit-learn"],
+      blurb: "Learning physics and maths through Formula 1 — lap times, pit stops and an AI race engineer for a tutor.",
+      kind: "web · ai",
+      role: "Backend & integration · team project",
+      problem: "STEM lands better when it's about something you already care about.",
+      built: [
+        "Set up the Django backend from scratch — project structure, URL mapping and the first pages",
+        "Integrated both chatbots into the site: the F1 quiz tutor on Gemini and the general F1 assistant with semantic search",
+        "Fixed and polished the chat experience, including the live typing animation",
+        "Prepared the app for deployment"
+      ],
+      detail: "A Django web app that teaches STEM through Formula 1: a Gemini-powered tutor that writes quiz questions from real lap times, pit stops and driver stats and explains answers with F1 analogies, a general F1 assistant with semantic vector search, notes, and graphs of race data. I built the backend structure and integrated the chatbots into the site.",
+      links: [{ label: "GitHub", url: "https://github.com/Z33xD/El-Plan-STEM" }]
     },
     {
       title: "Clipit",
