@@ -289,6 +289,7 @@
       bounds: r => ({ minX: -r.width + 120, maxX: innerWidth - 120, minY: 8, maxY: innerHeight - 110 })
     });
     wireContent(id, el);
+    if (id !== "terminal") animateWindowText(el.querySelector(".win-body"));
     focus(id);
   }
 
@@ -640,10 +641,34 @@
   /* ---------------- cursor: ink dot + fading trail ---------------- */
   (function initCursor() {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const root = document.documentElement, dot = $("#cursor");
+    const root = document.documentElement, dot = $("#cursor"), ring = $("#cring"), label = $("#cringLabel");
     root.classList.add("custom-cursor");
     const HOVER = "a, button, .icon, .win-bar, .card-wrap, .note, [role=button], label.term-line";
     const TEXT = ".term, input, textarea";
+    // what a click will do, said inside the ring
+    function labelFor(t) {
+      if (t.closest(".tb-mark")) return $("#taskbar").classList.contains("on-site") ? "desk ↑" : "site ↓";
+      if (t.closest(".icon")) return "open";
+      if (t.closest(".card-wrap")) return "flip";
+      if (t.closest(".proj-row")) return t.closest(".proj-row").getAttribute("aria-expanded") === "true" ? "less" : "more";
+      if (t.closest('a[href^="mailto"]')) return "write";
+      if (t.closest("[data-jump]")) return "go ↓";
+      if (t.closest('a[target="_blank"]')) return "visit ↗";
+      if (t.closest(".win-bar") && !t.closest("button")) return "drag";
+      if (t.closest(".note")) return "drag";
+      return "";
+    }
+
+    // the ring trails the dot a little, then settles
+    let mx = -100, my = -100, rx = -100, ry = -100, ringRAF = null, last = 0;
+    function follow(now) {
+      const dt = Math.min(64, now - (last || now)); last = now;
+      const k = 1 - Math.pow(1 - 0.2, dt / 16.67);
+      rx += (mx - rx) * k; ry += (my - ry) * k;
+      ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+      if (Math.abs(mx - rx) + Math.abs(my - ry) > 0.2) ringRAF = requestAnimationFrame(follow);
+      else { ringRAF = null; last = 0; }
+    }
 
     const canvas = $("#trail"), ctx = canvas.getContext("2d");
     const LIFE = 520;
@@ -668,23 +693,95 @@
       raf = pts.length ? requestAnimationFrame(draw) : null;
     }
 
+    function update(t) {
+      const text = !!t?.closest(TEXT);
+      const word = !text && t ? labelFor(t) : "";
+      const hover = !text && !word && !!t?.closest(HOVER);
+      if (word) label.textContent = word;
+      dot.classList.toggle("text", text);
+      ring.classList.toggle("text", text);
+      ring.classList.toggle("label", !!word);
+      dot.classList.toggle("hide", !!word);
+      ring.classList.toggle("hover", hover);
+    }
+
     addEventListener("pointermove", e => {
       if (e.pointerType !== "mouse") return;
-      dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
-      dot.classList.add("on");
-      const t = e.target instanceof Element ? e.target : null;
-      const text = !!t?.closest(TEXT);
-      dot.classList.toggle("text", text);
-      dot.classList.toggle("hover", !text && !!t?.closest(HOVER));
+      mx = e.clientX; my = e.clientY;
+      if (rx < -50) { rx = mx; ry = my; }
+      dot.style.transform = `translate3d(${mx}px, ${my}px, 0)`;
+      dot.classList.add("on"); ring.classList.add("on");
+      if (!ringRAF) ringRAF = requestAnimationFrame(follow);
+      update(e.target instanceof Element ? e.target : null);
       if (reduced || $("#desktop").hidden || $("#scroller").scrollTop > 0) return;
       if (!pts.length) rgb = getComputedStyle(root).getPropertyValue("--trail").trim() || rgb;
       pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
       if (!raf) raf = requestAnimationFrame(draw);
     }, { passive: true });
-    addEventListener("pointerdown", () => dot.classList.add("down"));
-    addEventListener("pointerup", () => dot.classList.remove("down"));
-    document.documentElement.addEventListener("mouseleave", () => dot.classList.remove("on"));
+    addEventListener("pointerdown", () => { dot.classList.add("down"); ring.classList.add("down"); });
+    addEventListener("pointerup", e => {
+      dot.classList.remove("down"); ring.classList.remove("down");
+      setTimeout(() => update(document.elementFromPoint(mx, my)), 30);   // e.g. "more" becomes "less"
+    });
+    root.addEventListener("mouseleave", () => { dot.classList.remove("on"); ring.classList.remove("on"); });
+    let sTick = false;                                   // content moving under a still pointer: re-read what's there
+    addEventListener("scroll", () => {
+      if (sTick || mx < 0) return; sTick = true;
+      requestAnimationFrame(() => { sTick = false; update(document.elementFromPoint(mx, my)); });
+    }, { capture: true, passive: true });
   })();
+
+  /* ---------------- text motion: words rise out of a mask, letters lift, kickers decode ---------------- */
+  function splitText(el, mode) {                    // mode: "w" words, "ch" letters; keeps <em>/<br>
+    if (!el || el.dataset.split) return;
+    el.dataset.split = mode;
+    if (mode === "ch") el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
+    let i = 0;
+    const walk = node => [...node.childNodes].forEach(n => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(part); return; }
+          const w = document.createElement("span"); w.className = "w";
+          if (mode === "ch") {
+            w.setAttribute("aria-hidden", "true");
+            [...part].forEach(c => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c; s.style.setProperty("--i", i++); w.append(s); });
+          } else {
+            const s = document.createElement("span"); s.textContent = part; s.style.setProperty("--i", i++); w.append(s);
+          }
+          frag.append(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== "BR") walk(n);
+    });
+    walk(el);
+  }
+  const GLYPH = "abcdefghijklmnopqrstuvwxyz0123456789/·_<>";
+  function decode(el, delay = 0) {                  // mono kickers resolve left to right from noise
+    if (!el || reduced) return;
+    const final = el.dataset.text || (el.dataset.text = el.textContent);
+    const len = final.length, DUR = 650;
+    let t0 = null;
+    el.style.minWidth = `${el.offsetWidth}px`;
+    const step = now => {
+      t0 ??= now + delay;
+      const p = (now - t0) / DUR;
+      if (p < 0) { requestAnimationFrame(step); return; }
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        const c = final[i];
+        out += c === " " || p > i / len * 0.75 + 0.25 ? c : GLYPH[(Math.random() * GLYPH.length) | 0];
+      }
+      el.textContent = out;
+      if (p < 1) requestAnimationFrame(step); else { el.textContent = final; el.style.minWidth = ""; }
+    };
+    requestAnimationFrame(step);
+  }
+  function animateWindowText(body) {                // every window opens with its heading rising in
+    body.querySelectorAll(".display, .cv-name").forEach(h => splitText(h, "w"));
+    decode(body.querySelector(".kicker"), 150);
+  }
 
   /* ---------------- one page: desktop on top, website below; the taskbar rides up between them ---------------- */
   let siteBuilt = false, locked = true, inSite = false, pendingLock = false;
@@ -735,6 +832,9 @@
         </div>
         ${C.avatar ? `<img class="hero-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="307" height="360">` : ""}
       </section>
+      <div class="marquee" aria-hidden="true">
+        ${[0, 1].map(r => `<div class="mq-row"><div class="mq-track">${Array(6).fill(r ? "résumé · leadership · writing · say hi · " : "projects · data · cloud · the web · ").map(t => `<span>${t}</span>`).join("")}</div></div>`).join("")}
+      </div>
       ${SECTIONS.map(id => `<section class="site-sec" id="site-${id}">${content[id]}</section>`).join("")}
       <footer class="site-foot">
         <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
@@ -747,10 +847,51 @@
       if (j) { e.preventDefault(); jumpTo(j.dataset.jump); }
       if (e.target.closest("[data-top]")) toTop();
     });
+    // text + item choreography, played once as each part scrolls in
+    splitText($("#siteBody .hero-name"), "ch");
+    $("#siteBody").querySelectorAll(".site-sec .display").forEach(h => splitText(h, "w"));
+    const opts = { root: scroller, threshold: 0, rootMargin: "0px 0px -10% 0px" };
     const io = new IntersectionObserver(entries => entries.forEach(en => {
-      if (en.isIntersecting) { en.target.classList.add("seen"); io.unobserve(en.target); }
-    }), { root: scroller, threshold: 0.08 });
-    $("#site").querySelectorAll(".site-sec").forEach(sec => io.observe(sec));
+      if (!en.isIntersecting) return;
+      en.target.classList.add("seen"); io.unobserve(en.target);
+      en.target.querySelectorAll(":scope > .kicker, :scope .hero-text > .kicker").forEach(k => decode(k, 120));
+    }), opts);
+    $("#site").querySelectorAll(".site-sec, .site-hero").forEach(sec => io.observe(sec));
+    // each item comes in as it reaches the screen; ones arriving together step in one after another
+    const items = new IntersectionObserver(entries => {
+      let n = 0;
+      entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        en.target.style.setProperty("--d", `${(en.target.closest(".seen") ? 60 : 260) + Math.min(n++, 8) * 70}ms`);
+        en.target.classList.add("in"); items.unobserve(en.target);
+      });
+    }, opts);
+    $("#siteBody").querySelectorAll(".site-sec").forEach(sec =>
+      sec.querySelectorAll(".prose, .proj, .badge, .art, .chan, .cv-item, .cv-skill, .cv-certs li, .about-grid > *, .chip")
+        .forEach(el => { el.classList.add("stag"); items.observe(el); }));
+  }
+
+  // scroll-linked motion: the desk sinks away, the hero drifts, the marquee slides, the mark fills as you read
+  const MQ = () => [...document.querySelectorAll(".mq-track")];
+  function scrollFX() {
+    const st = scroller.scrollTop, vh = innerHeight;
+    const desk = $("#desktop"), p = Math.min(1, st / vh);
+    desk.style.setProperty("--p", p.toFixed(4));
+    desk.style.transform = p > 0 ? `scale(${1 - p * 0.07})` : "";
+    desk.style.borderRadius = p > 0 ? `${p * 34}px` : "";
+    if (!siteBuilt || $("#site").hidden) return;
+    const siteTop = $("#site").offsetTop, into = st - siteTop;
+    const hero = $("#siteBody .site-hero");
+    if (hero && into > -vh && into < vh * 1.5) {
+      hero.style.setProperty("--hy", `${Math.round(into * -0.12)}px`);
+      hero.style.setProperty("--ho", Math.max(0, 1 - Math.max(0, into) / (vh * 0.75)).toFixed(3));
+    }
+    MQ().forEach((t, i) => {
+      const half = t.scrollWidth / 2, x = (st * 0.4) % half;
+      t.style.transform = `translate3d(${i ? x - half : -x}px, 0, 0)`;
+    });
+    const max = scroller.scrollHeight - scroller.clientHeight - siteTop;
+    TB.style.setProperty("--prog", Math.max(0, Math.min(1, into / Math.max(1, max))).toFixed(4));
   }
 
   const smooth = () => (reduced ? "auto" : "smooth");
@@ -786,7 +927,7 @@
   let tbTick = false;
   scroller.addEventListener("scroll", () => {
     if (pendingLock && scroller.scrollTop <= 1) finishLock();
-    if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; placeTaskbar(); }); }
+    if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; placeTaskbar(); if (!reduced) scrollFX(); }); }
   }, { passive: true });
   addEventListener("resize", placeTaskbar);
 
