@@ -14,23 +14,57 @@
   tick(); setInterval(tick, 10000);
 
   /* ---------------- 1. greeting, then automatic sign-in ---------------- */
+  // every word is measured and scaled so its ink is the same height, then centred on that ink —
+  // so Hello, ನಮಸ್ಕಾರ, नमस्ते and నమస్కారం all sit identically in the middle of the screen.
   const greetings = [
-    { t: "Hello", cls: "en" },
-    { t: "ನಮಸ್ಕಾರ", cls: "kn" },
-    { t: "नमस्ते", cls: "hi" },
-    { t: "నమస్కారం", cls: "te" }
+    { t: "Hello", family: '"Instrument Serif"', weight: 400 },
+    { t: "ನಮಸ್ಕಾರ", family: '"Noto Serif Kannada"', weight: 300 },
+    { t: "नमस्ते", family: '"Noto Serif Devanagari"', weight: 300 },
+    { t: "నమస్కారం", family: '"Noto Serif Telugu"', weight: 300 }
   ];
-  const STEP = reduced ? 600 : 1000;
+  const HOLD = reduced ? 700 : 620;          // time each word is on screen
   const timers = [];
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-  let entered = false;
+  let entered = false, greetRAF = null;
 
-  function showGreeting(i) {
-    if (entered) return;
-    if (i >= greetings.length) return signIn();
-    const g = greetings[i];
-    $("#bootWord").innerHTML = `<span class="${g.cls}">${g.t}</span>`;
-    later(() => showGreeting(i + 1), STEP);
+  function playGreetings() {
+    const cv = $("#bootWord"), ctx = cv.getContext("2d");
+    const dpr = window.devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const inkH = Math.min(W * 0.085, H * 0.15, 112), maxW = W * 0.8;
+    const words = greetings.map(g => {
+      ctx.font = `${g.weight} 100px ${g.family}`;
+      const m = ctx.measureText(g.t);
+      const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+      const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+      const k = Math.min(inkH / h, maxW / w);
+      return {
+        ...g, font: `${g.weight} ${(100 * k).toFixed(2)}px ${g.family}`,
+        x: W / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) * k / 2,
+        y: H / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) * k / 2
+      };
+    });
+    const IN = 130, OUT = 110, ease = t => 1 - Math.pow(1 - t, 3);
+    const t0 = performance.now();
+    const frame = now => {
+      if (entered) return;
+      const el = now - t0, i = Math.floor(el / HOLD);
+      if (i >= words.length) { ctx.clearRect(0, 0, W, H); return signIn(); }
+      const w = words[i], local = el - i * HOLD;
+      let alpha = 1, dy = 0;
+      if (local < IN) { const p = ease(local / IN); alpha = p; dy = (1 - p) * 14; }
+      else if (local > HOLD - OUT) { const p = (local - (HOLD - OUT)) / OUT; alpha = 1 - p; dy = -p * 10; }
+      if (reduced) dy = 0;
+      ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "#FFFFE3";
+      ctx.font = w.font;
+      ctx.fillText(w.t, w.x, w.y + dy);
+      cv.setAttribute("aria-label", w.t);
+      greetRAF = requestAnimationFrame(frame);
+    };
+    greetRAF = requestAnimationFrame(frame);
   }
 
   function signIn() {
@@ -47,6 +81,7 @@
     if (entered) return;
     entered = true;
     timers.forEach(clearTimeout);
+    cancelAnimationFrame(greetRAF);
     buildDesktop();
     $("#desktop").hidden = false;
     $("#taskbar").hidden = false;
@@ -61,9 +96,11 @@
     if (!entered && ["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); enterDesktop(); }
   });
 
-  // wait for the Indic fonts so the first glyphs don't flash in a fallback face
-  const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-  fontsReady.then(() => later(() => showGreeting(0), 200));
+  // wait until every greeting font has loaded, so the measurements are of the real glyphs
+  const fontsReady = document.fonts
+    ? Promise.race([Promise.all(greetings.map(g => document.fonts.load(`${g.weight} 100px ${g.family}`, g.t))), new Promise(r => setTimeout(r, 2500))])
+    : Promise.resolve();
+  fontsReady.then(() => later(playGreetings, 150));
 
   /* ---------------- 3. desktop ---------------- */
   const ICONS = {
@@ -627,11 +664,34 @@
   function openIDWall() {
     const wall = $("#idwall");
     const host = $("#lanyards");
-    host.innerHTML = C.activities.map((a, i) => `
-      <div class="lanyard" style="--delay:${i * 0.18}s; --tone:${esc(a.tone)}; --strap:${isSmall() ? 22 : 26 + i * 5}vh">
+    // fit every card on one row; on narrow screens the row scrolls sideways instead
+    const n = C.activities.length, GAP = 44, CARD_W = 270, CARD_H = 400;
+    let scale = Math.min(1, (innerWidth - 80 - (n - 1) * GAP) / (n * CARD_W));
+    const scroll = scale < 0.6;
+    if (scroll) scale = 0.62;
+    host.classList.toggle("scroll", scroll);
+    host.style.setProperty("--card-scale", scale.toFixed(3));
+    host.style.setProperty("--lan-w", `${Math.round(CARD_W * scale)}px`);
+    host.style.gap = `${Math.round(GAP * scale)}px`;
+    const room = innerHeight - 90 - CARD_H * scale - 60;            // space left for the straps
+    const base = Math.max(60, Math.min(room, innerHeight * 0.36));
+    const drops = [0.78, 1, 0.66, 0.9];
+
+    host.innerHTML = C.activities.map((a, i) => {
+      const strapPx = Math.round(base * drops[i % drops.length]);
+      const print = (a.strap + "   ·   ").repeat(Math.ceil(strapPx / (a.strap.length * 8)) + 1);
+      return `
+      <div class="lanyard" style="--delay:${i * 0.14}s; --tone:${esc(a.tone)}; --strap:${strapPx}px">
         <div class="swing">
-          <div class="strap"><span>${esc((a.strap + "  ·  ").repeat(4))}</span></div>
-          <div class="clip"></div>
+          <div class="strap"><span>${esc(print)}</span></div>
+          <svg class="hook" viewBox="0 0 40 66" aria-hidden="true">
+            <defs><linearGradient id="metal${i}" x1="0" x2="1"><stop offset="0" stop-color="#f4f4ee"/><stop offset=".45" stop-color="#a3a39d"/><stop offset=".7" stop-color="#e4e4de"/><stop offset="1" stop-color="#85857f"/></linearGradient></defs>
+            <rect x="4" y="0" width="32" height="9" rx="2" fill="url(#metal${i})"/>
+            <circle cx="20" cy="17" r="6.5" fill="none" stroke="url(#metal${i})" stroke-width="2.6"/>
+            <rect x="15.5" y="22" width="9" height="11" rx="3" fill="url(#metal${i})"/>
+            <path d="M20 33c-7 0-9 7-9 13s3 14 9 14 9-6 9-11" fill="none" stroke="url(#metal${i})" stroke-width="3" stroke-linecap="round"/>
+            <path d="M29 49l-3-9" stroke="url(#metal${i})" stroke-width="2" stroke-linecap="round"/>
+          </svg>
           <div class="card-wrap" role="button" tabindex="0" aria-label="${esc(a.org)} ID card — flip for details">
             <div class="card">
               <div class="face front">
@@ -655,7 +715,7 @@
             </div>
           </div>
         </div>
-      </div>`).join("");
+      </div>`; }).join("");
     wall.hidden = false;
     wall.classList.remove("out");
 
@@ -718,6 +778,7 @@
           else { s.a = 0; s.v = 0; }
         }
         s.el.style.transform = `rotate(${s.a.toFixed(3)}deg)`;
+        s.el.style.setProperty("--tilt", s.a.toFixed(2));          // moves the glossy sheen on the card
       });
       swingRAF = busy ? requestAnimationFrame(step) : null;
       if (!busy) last = 0;

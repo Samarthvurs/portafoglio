@@ -100,6 +100,36 @@ window.PORTFOLIO = {
         "Run networking and mentorship programmes",
         "Coordinate alumni, internal teams and external partners"
       ]
+    },
+    {
+      org: "Office of Alumni Relations",
+      strap: "OFFICE OF ALUMNI RELATIONS · MIT BENGALURU",
+      kind: "office",
+      role: "[Your role]",
+      idNo: "OAR·0000",
+      tenure: "[20XX] — [20XX]",
+      tone: "#3E3E3E",
+      summary: "[One or two lines on this role at the Office of Alumni Relations.]",
+      points: [
+        "[Something you led or organised]",
+        "[Who you worked with]",
+        "[A number that shows impact]"
+      ]
+    },
+    {
+      org: "Peer Support Club",
+      strap: "PEER SUPPORT CLUB · MAHE BENGALURU",
+      kind: "club",
+      role: "Peer Supporter",
+      idNo: "PSC·0825",
+      tenure: "Aug 2025 — Present",
+      tone: "#56687A",
+      summary: "Helping build a safe, inclusive campus where it's normal to ask for help.",
+      points: [
+        "Promote mental-health awareness on campus",
+        "Gatekeeper-trained in support and early intervention",
+        "A listening ear for students who need one"
+      ]
     }
   ],
 
