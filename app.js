@@ -603,7 +603,6 @@
     return `<div class="t-banner">${pic}
       <div class="t-banner-text">
         <pre class="t-block" aria-label="${esc(C.firstName)}">${blockWord(C.firstName)}</pre>
-        <div class="t-tag">${esc(C.tagline)}</div>
       </div></div>`;
   }
 
