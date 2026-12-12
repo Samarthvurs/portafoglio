@@ -446,39 +446,79 @@
     wall.hidden = false;
     wall.classList.remove("out");
 
-    // a tiny pendulum per card: hover or drag to make it sway
+    // each card is a damped pendulum hanging from the top of its strap.
+    // grab a card and swing it, or brush past it; it settles back on its own.
+    const K = 0.005, DAMP = 0.028, MAX = 28;       // stiffness, damping, max tilt (deg)
+    const clamp = (x, m) => Math.max(-m, Math.min(m, x));
     swings = [...host.querySelectorAll(".lanyard")].map((lan, i) => {
-      const s = { el: lan.querySelector(".swing"), a: (i ? -1 : 1) * 7, v: 0 };
+      const s = { el: lan.querySelector(".swing"), a: (i ? -1 : 1) * 2.5, v: 0, held: false };
       const card = lan.querySelector(".card-wrap");
-      let downX = null;
-      card.addEventListener("pointermove", e => { s.v += e.movementX * 0.035; });
-      card.addEventListener("pointerdown", e => { downX = e.clientX; });
-      card.addEventListener("pointerup", e => {
-        if (downX !== null && Math.abs(e.clientX - downX) < 6) { card.classList.toggle("flipped"); s.v += 1.4; }
-        downX = null;
+      let pivot, offset, startX, startY, moved, lastA;
+      const pointerAngle = e => -Math.atan2(e.clientX - pivot.x, e.clientY - pivot.y) * 180 / Math.PI;
+
+      card.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        const r = lan.getBoundingClientRect();
+        pivot = { x: r.left + r.width / 2, y: r.top };
+        offset = s.a - pointerAngle(e);
+        startX = e.clientX; startY = e.clientY; moved = false; lastA = s.a;
+        s.held = true; s.v = 0;
+        card.setPointerCapture(e.pointerId);
+        card.classList.add("grabbing");
+        wake();
       });
-      card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.classList.toggle("flipped"); s.v += 1.4; } });
+      card.addEventListener("pointermove", e => {
+        if (!s.held) {                               // brushing past: a very small nudge
+          s.v = clamp(s.v - e.movementX * 0.0015, 0.35);
+          wake();
+          return;
+        }
+        if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+        moved = true;
+        s.a = clamp(pointerAngle(e) + offset, MAX);
+      });
+      const release = () => {
+        if (!s.held) return;
+        s.held = false;
+        card.classList.remove("grabbing");
+        if (!moved) { card.classList.toggle("flipped"); return; }
+        s.v = clamp(s.v, 1.6);                       // let go with the swing it had
+      };
+      card.addEventListener("pointerup", release);
+      card.addEventListener("pointercancel", release);
+      card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.classList.toggle("flipped"); } });
+      s.track = () => { if (s.held) { s.v = s.a - lastA; lastA = s.a; } };
       return s;
     });
-    if (!reduced) {
-      cancelAnimationFrame(swingRAF);
-      const step = () => {
-        swings.forEach(s => {
-          s.v += -s.a * 0.012; s.v *= 0.975;
-          s.v = Math.max(-3, Math.min(3, s.v));
-          s.a += s.v;
-          s.el.style.transform = `rotate(${s.a.toFixed(3)}deg)`;
-        });
-        swingRAF = requestAnimationFrame(step);
-      };
-      step();
-    }
+
+    let last = 0;
+    const step = t => {
+      const dt = last ? Math.min((t - last) / 16.667, 3) : 1;  // frame-rate independent
+      last = t;
+      let busy = false;
+      swings.forEach(s => {
+        if (s.held) { s.track(); busy = true; }
+        else {
+          s.v += (-K * s.a - DAMP * s.v) * dt;
+          s.a += s.v * dt;
+          if (Math.abs(s.a) > 0.03 || Math.abs(s.v) > 0.003) busy = true;
+          else { s.a = 0; s.v = 0; }
+        }
+        s.el.style.transform = `rotate(${s.a.toFixed(3)}deg)`;
+      });
+      swingRAF = busy ? requestAnimationFrame(step) : null;
+      if (!busy) last = 0;
+    };
+    function wake() { if (!swingRAF && !reduced) swingRAF = requestAnimationFrame(step); }
+    cancelAnimationFrame(swingRAF); swingRAF = null;
+    if (reduced) swings.forEach(s => { s.a = 0; s.el.style.transform = ""; });
+    else setTimeout(wake, 600);                      // start settling as the cards land
     setTimeout(() => host.querySelector(".card-wrap")?.focus({ preventScroll: true }), 900);
   }
   function closeIDWall() {
     const wall = $("#idwall");
     wall.classList.add("out");
-    setTimeout(() => { wall.hidden = true; cancelAnimationFrame(swingRAF); $("#lanyards").innerHTML = ""; }, 340);
+    setTimeout(() => { wall.hidden = true; cancelAnimationFrame(swingRAF); swingRAF = null; $("#lanyards").innerHTML = ""; }, 340);
   }
   $("#idClose").addEventListener("click", closeIDWall);
   $("#idwall").addEventListener("click", e => { if (e.target === $("#idwall") || e.target === $("#lanyards")) closeIDWall(); });

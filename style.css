@@ -364,11 +364,12 @@ a { color: inherit; }
   background: linear-gradient(#d8d8d8, #a9a9a9);
   position: relative; z-index: 2;
 }
-.card-wrap { perspective: 1200px; margin-top: -10px; cursor: pointer; transform: scale(var(--card-scale)); transform-origin: 50% 0; }
+.card-wrap { perspective: 1200px; margin-top: -10px; cursor: grab; touch-action: none; transform: scale(var(--card-scale)); transform-origin: 50% 0; }
 .card {
   position: relative; width: 270px; height: 400px;
   transform-style: preserve-3d; transition: transform .8s var(--ease);
 }
+.card-wrap.grabbing { cursor: grabbing; }
 .card-wrap.flipped .card { transform: rotateY(180deg); }
 .face {
   position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -431,7 +432,7 @@ a { color: inherit; }
   .chan-label { grid-column: 1 / -1; }
   .tb-app { padding: 0 10px; font-size: 11px; }
   .tb-clock, .tb-sep { display: none; }
-  .lanyards { --card-scale: .62; gap: 10px; }
+  .lanyards { --card-scale: .62; gap: 34px; }
   .lanyard { width: 170px; }
   .idwall-head .dim { display: none; }
 }
