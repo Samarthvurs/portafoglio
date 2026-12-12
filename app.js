@@ -69,12 +69,14 @@
 
   function signIn() {
     $("#bootWord").classList.add("gone");
-    $("#blName").textContent = C.name;
+    $("#blName").textContent = C.fullName || C.name;
     const init = $("#blInitial"), av = init.parentElement;
     if (C.photo) av.style.backgroundImage = `url(${C.photo})`; else init.textContent = C.initials;
     later(() => $("#bootLogin").classList.add("show"), 250);
-    later(() => { const st = $("#blStatus"); st.textContent = `welcome, ${C.firstName.toLowerCase()}`; st.classList.add("done"); }, 1900);
-    later(enterDesktop, 2500);
+    const st = $("#blStatus");
+    later(() => { st.textContent = "rendering the desk"; }, 1150);
+    later(() => { st.textContent = `welcome, ${C.firstName.toLowerCase()}`; st.classList.add("done"); }, 2250);
+    later(enterDesktop, 2900);
   }
 
   function enterDesktop() {
@@ -131,7 +133,6 @@
   let built = false;
   function buildDesktop() {
     if (built) return; built = true;
-    $("#watermark").textContent = C.firstName;
 
     // icons
     const wrap = $("#icons");
@@ -185,7 +186,7 @@
     }
     const W = innerWidth, H = innerHeight, IW = 104, IH = 100, PAD = 26;
     const grow = (r, g) => r && { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g };
-    const avoid = [grow($("#note")?.getBoundingClientRect(), 24), grow($("#deskMore")?.getBoundingClientRect(), 20),
+    const avoid = [grow($("#note")?.getBoundingClientRect(), 24),
       { l: W / 2 - 420, t: H - 130, r: W / 2 + 420, b: H }].filter(Boolean);
     const hit = (x, y, r) => x < r.r && x + IW > r.l && y < r.b && y + IH > r.t;
     const rand = rng(SEED), placed = [];
@@ -420,24 +421,22 @@
         <p class="sub">education</p>
         <p class="prose">${esc(A.education)}</p>`;
     },
-    projects() {
-      return `
-        <p class="kicker">selected work · ${String(C.projects.length).padStart(2, "0")}</p>
-        <h2 class="display">Things I've <em>made.</em></h2>
-        ${C.projects.map((p, i) => `
-          <div class="proj">
-            <button class="proj-row" aria-expanded="false">
-              <span class="proj-num">${String(i + 1).padStart(2, "0")}</span>
-              <span><span class="proj-title">${esc(p.title)}</span><span class="proj-blurb">${esc(p.blurb)}</span></span>
-              <span class="proj-year">${esc(p.year)}</span>
-              <span class="proj-arrow">→</span>
-            </button>
-            <div class="proj-detail"><div>
-              <p class="prose">${esc(p.detail)}</p>
-              <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-              <div class="links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>
-            </div></div>
-          </div>`).join("")}`;
+    projects() {                                      // a little file explorer; wireExplorer fills it in
+      return `<div class="fx" data-fx>
+        <div class="fx-bar">
+          <button class="fx-back" data-fx-back aria-label="Back" disabled>←</button>
+          <nav class="fx-path" aria-label="Path"></nav>
+          <span class="fx-count"></span>
+        </div>
+        <div class="fx-main">
+          <aside class="fx-side" aria-label="Places">
+            <span class="fx-side-h">places</span>
+            <button data-fx-go="">projects</button>
+            ${C.projects.map((p, i) => `<button data-fx-go="${i}">${esc(p.title)}</button>`).join("")}
+          </aside>
+          <div class="fx-view" aria-live="polite"></div>
+        </div>
+      </div>`;
     },
     articles() {
       return `
@@ -498,13 +497,88 @@
 
   function wireContent(id, el) {
     if (id === "terminal") return wireTerminal(el);
-    if (id === "projects") {
-      el.querySelectorAll(".proj-row").forEach(row => row.addEventListener("click", () => {
-        const p = row.parentElement, open = !p.classList.contains("open");
-        p.classList.toggle("open", open);
-        row.setAttribute("aria-expanded", open);
-      }));
+    if (id === "projects") wireExplorer(el.querySelector("[data-fx]"));
+  }
+
+  /* ---------------- projects window: folders, a README, and the source ---------------- */
+  const FX_IC = {
+    dir: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 12.5h13l4 5h21v22.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M5 20h38" stroke="currentColor" stroke-width="1.4"/></svg>`,
+    md: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="25" y="35" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="var(--accent)">MD</text></svg>`,
+    link: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M19 31l11-11m-7 0h7v7" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    txt: `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l9 9v29H11z" fill="var(--bg-2)" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v9h9M17 24h14M17 29h14M17 34h9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`
+  };
+  const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  function fxList(path) {                                     // path: [] | [i] | [i, "source"]
+    if (!path.length) return C.projects.map((p, i) => ({ kind: "dir", name: slug(p.title), go: [i], note: p.kind || "" }));
+    const p = C.projects[path[0]];
+    if (path.length === 1) return [
+      { kind: "md", name: "README.md", open: "readme" },
+      { kind: "dir", name: "source", go: [path[0], "source"], note: p.links.length ? "github" : "private" }
+    ];
+    return p.links.length
+      ? p.links.map(l => ({ kind: "link", name: `${/github\.com/.test(l.url) ? "github" : slug(l.label)}.url`, href: l.url, note: l.url.replace(/^https?:\/\//, "") }))
+      : [{ kind: "txt", name: "not-public-yet.txt", open: "private" }];
+  }
+  function wireExplorer(fx) {
+    if (!fx) return;
+    let path = [], history = [];
+    const view = fx.querySelector(".fx-view");
+    const crumbs = () => ["projects", ...(path.length ? [slug(C.projects[path[0]].title)] : []), ...(path[1] ? ["source"] : [])];
+    function readmeHTML(p) {
+      return `
+        <article class="fx-doc">
+          <p class="fx-doc-file">README.md</p>
+          <h3 class="fx-doc-title"># ${esc(p.title)}</h3>
+          <p class="fx-doc-lede">${esc(p.blurb)}</p>
+          ${p.problem ? `<h4>## the problem</h4><p>${esc(p.problem)}</p>` : ""}
+          ${p.role ? `<h4>## role</h4><p>${esc(p.role)}</p>` : ""}
+          <h4>## what I built</h4>
+          <ul>${(p.built || [p.detail]).map(b => `<li>${esc(b)}</li>`).join("")}</ul>
+          <h4>## stack</h4>
+          <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+          <button class="fx-src" data-fx-open-src>open the source folder →</button>
+        </article>`;
     }
+    function render(doc) {
+      fx.querySelector(".fx-path").innerHTML = crumbs().map((c, i, a) =>
+        `<button data-fx-crumb="${i}"${i === a.length - 1 && !doc ? ' aria-current="true"' : ""}>${esc(c)}</button>`).join('<span class="fx-sep">/</span>') +
+        (doc ? `<span class="fx-sep">/</span><span class="fx-file">${doc === "readme" ? "README.md" : "not-public-yet.txt"}</span>` : "");
+      fx.querySelector("[data-fx-back]").disabled = !history.length;
+      fx.querySelectorAll("[data-fx-go]").forEach(b => b.classList.toggle("on", b.dataset.fxGo === String(path[0] ?? "") && !path[1]));
+      const p = C.projects[path[0]];
+      if (doc === "readme") { view.innerHTML = readmeHTML(p); fx.querySelector(".fx-count").textContent = "markdown"; }
+      else if (doc === "private") {
+        view.innerHTML = `<article class="fx-doc"><p class="fx-doc-file">not-public-yet.txt</p><p class="fx-doc-lede">The repository for ${esc(p.title)} isn't public yet.</p><p>Happy to walk you through the code — just ask.</p></article>`;
+        fx.querySelector(".fx-count").textContent = "text";
+      } else {
+        const items = fxList(path);
+        fx.querySelector(".fx-count").textContent = `${items.length} item${items.length === 1 ? "" : "s"}`;
+        view.innerHTML = `<div class="fx-grid">${items.map((it, i) => it.href
+          ? `<a class="fx-item" href="${esc(it.href)}" target="_blank" rel="noopener" style="--i:${i}">${FX_IC.link}<span class="fx-name">${esc(it.name)}</span><span class="fx-note">${esc(it.note)}</span></a>`
+          : `<button class="fx-item" data-fx-item="${i}" style="--i:${i}">${FX_IC[it.kind]}<span class="fx-name">${esc(it.name)}${it.kind === "dir" ? "/" : ""}</span>${it.note ? `<span class="fx-note">${esc(it.note)}</span>` : ""}</button>`).join("")}</div>`;
+        view._items = items;
+      }
+      view.scrollTop = 0;
+    }
+    function go(next, doc) { history.push({ path, doc: view._doc }); path = next; view._doc = doc; render(doc); }
+    fx.addEventListener("click", e => {
+      const t = e.target;
+      const item = t.closest("[data-fx-item]");
+      if (item) {
+        const it = view._items[+item.dataset.fxItem];
+        if (it.go) go(it.go); else if (it.open) go(path, it.open);
+        return;
+      }
+      const crumb = t.closest("[data-fx-crumb]");
+      if (crumb) { const k = +crumb.dataset.fxCrumb; return go(k === 0 ? [] : k === 1 ? [path[0]] : path); }
+      const place = t.closest("[data-fx-go]");
+      if (place) return go(place.dataset.fxGo === "" ? [] : [+place.dataset.fxGo]);
+      if (t.closest("[data-fx-open-src]")) return go([path[0], "source"]);
+      if (t.closest("[data-fx-back]") && history.length) {
+        const prev = history.pop(); path = prev.path; view._doc = prev.doc; render(prev.doc);
+      }
+    });
+    render();
   }
 
   /* ---------------- terminal banner: block letters + portrait ---------------- */
@@ -776,7 +850,7 @@
   }
 
   // a statement that lights up word by word as you scroll through it (*stars* mark the slate words)
-  const MANIFESTO = "I build things *end to end* — the data, the model, the API and the screen someone *actually uses.* Away from the keyboard I *run things:* events, clubs, and the people who make them work.";
+  const MANIFESTO = "By syllabus, I learn how systems *break.* By habit, I build ones that *don't* — an assistant that turns a pile of notes into something you can study from, a model that explains *why* a battery is fading. And when the laptop shuts, I'm usually the one *running the room.*";
   function manifestoHTML() {
     let i = 0, em = false;
     const words = MANIFESTO.split(" ").map(w => {
@@ -790,7 +864,7 @@
     return `
       <section class="manifesto" id="site-manifesto" data-pin>
         <div class="mf-pin">
-          <p class="kicker">in short</p>
+          <p class="kicker">hello, properly</p>
           <p class="mf-text">${words.join(" ")}</p>
         </div>
       </section>`;
@@ -804,7 +878,7 @@
         <div class="work-pin">
           <div class="work-side">
             <p class="kicker">selected work · ${pad2(n)}</p>
-            <h2 class="display">Things I've <em>made.</em></h2>
+            <h2 class="display">Made, not <em>mocked up.</em></h2>
             <ol class="work-list">${P.map((p, i) => `
               <li><button data-slot="${i}"><span class="wl-num">${pad2(i + 1)}</span><span class="wl-title">${esc(p.title)}</span></button></li>`).join("")}
             </ol>
@@ -831,7 +905,7 @@
                 </div>
               </div>
               <div class="wp-foot">
-                <div class="chips">${p.tags.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
+                <ol class="wp-pipe" aria-label="Stack">${p.tags.map((t, k) => `<li style="--k:${k}"><i></i><span>${esc(t)}</span></li>`).join("")}</ol>
                 ${p.links.length ? `<div class="links">${p.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>` : ""}
               </div>
             </article>`).join("")}
@@ -847,11 +921,13 @@
         <div class="lead-pin">
           <header class="lead-head">
             <p class="kicker">activities &amp; leadership</p>
-            <h2 class="display">Where I <em>lead.</em></h2>
+            <h2 class="display">Off the <em>keyboard.</em></h2>
+            <p class="lead-sub">${C.activities.length} roles · ${new Set(C.activities.map(a => a.org)).size} organisations · one habit: showing up for people</p>
             <p class="lead-hint"><b class="lh-pin">keep scrolling</b><b class="lh-swipe">swipe</b> <span>→</span></p>
           </header>
           <div class="lead-track">
-            ${C.activities.map(badgeHTML).join("")}
+            <span class="lead-rail" aria-hidden="true"></span>
+            ${C.activities.map((a, i) => `<div class="hang" style="--tone:${esc(a.tone)};--d:${(i % 2) * 26}px"><span class="hang-strap" aria-hidden="true"></span><span class="hang-clip" aria-hidden="true"></span>${badgeHTML(a)}</div>`).join("")}
             <div class="lead-end">
               <p class="lead-end-big">${pad2(C.activities.length)} <em>roles.</em></p>
               <button class="btn-line" data-lanyards>see them as lanyards ↑</button>
@@ -912,7 +988,6 @@
         <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
         <span class="foot-note">this site is also a tiny desktop — <button class="btn-line" data-top>back up ↑</button></span>
       </footer>`;
-    wireContent("projects", $("#siteBody"));
 
     $("#site").addEventListener("click", e => {
       const j = e.target.closest("[data-jump]");
@@ -967,6 +1042,20 @@
     if (!pinned()) { sec.querySelectorAll(".wp")[i]?.scrollIntoView({ behavior: smooth(), block: "start" }); return; }
     scroller.scrollTo({ top: $("#site").offsetTop + sec.offsetTop + (i + 0.5) / n * (sec.offsetHeight - innerHeight), behavior: smooth() });
   }
+  // the cards hang from a rail: moving the rail swings them, then they settle like the lanyards on the desk
+  let leadX = null, sway = 0, swayV = 0, swayRAF = null, swayT = 0;
+  function swayKick(dx) {
+    swayV += Math.max(-3, Math.min(3, -dx * 0.05));
+    if (!swayRAF) { swayT = 0; swayRAF = requestAnimationFrame(swayStep); }
+  }
+  function swayStep(now) {
+    const dt = Math.min(48, now - (swayT || now - 16.67)) / 16.67; swayT = now;
+    swayV += -0.06 * sway * dt; swayV *= Math.pow(0.9, dt); sway += swayV * dt;
+    sway = Math.max(-14, Math.min(14, sway));
+    document.querySelectorAll(".hang").forEach((h, i) => h.style.rotate = `${(sway * (0.8 + (i % 3) * 0.15)).toFixed(2)}deg`);
+    if (Math.abs(sway) > 0.02 || Math.abs(swayV) > 0.02) swayRAF = requestAnimationFrame(swayStep);
+    else { swayRAF = null; swayT = 0; }
+  }
   function stageFX() {
     if (!siteBuilt) return;
     const pin = pinned();
@@ -999,10 +1088,9 @@
       if (pin) {
         const dist = Math.max(0, track.scrollWidth - innerWidth + 80);
         track.style.transform = `translate3d(${(-progressOf(lead) * dist).toFixed(1)}px, 0, 0)`;
-        if (!reduced) track.querySelectorAll(".badge").forEach(c => {
-          const r = c.getBoundingClientRect(), off = (r.left + r.width / 2 - innerWidth / 2) / innerWidth;
-          c.style.rotate = `${(off * 5).toFixed(2)}deg`;
-        });
+        const x = -progressOf(lead) * dist;
+        if (!reduced && leadX !== null) swayKick(x - leadX);
+        leadX = x;
       } else track.style.transform = "";
     }
   }
@@ -1048,6 +1136,8 @@
     if (nowSite !== inSite) {
       inSite = nowSite;
       TB.classList.toggle("on-site", inSite);
+      $("#navVeil").classList.toggle("on", inSite);
+      $("#navVeil").style.right = `${scroller.offsetWidth - scroller.clientWidth}px`;   // keep the scrollbar clear
       const m = $("#tbMark");
       m.title = inSite ? "Back to the desktop" : "See the website";
       m.setAttribute("aria-label", m.title);

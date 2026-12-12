@@ -13,9 +13,9 @@ window.PORTFOLIO = {
   photo: "", // optional: path to a square photo, e.g. "assets/me.jpg"
 
   about: {
-    intro: "Hi, I'm Samarth.",
+    intro: "Trained to break systems. Wired to build them.",
     paragraphs: [
-      "I'm a B.Tech Computer Science and Engineering (Cybersecurity) student at Manipal Institute of Technology, Bengaluru. I like building things end to end: the data, the model, the API and the screen someone actually uses.",
+      "I'm a B.Tech Computer Science and Engineering (Cybersecurity) student at Manipal Institute of Technology, Bengaluru. I like owning the whole thing — the data, the model, the API and the screen someone actually uses.",
       "Recently that's meant an AI study assistant on Azure and a machine-learning platform that predicts EV battery health. Outside of code I like running things: events, clubs, and the people who make them work."
     ],
     now: [

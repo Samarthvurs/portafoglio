@@ -46,7 +46,8 @@
         <span id="blInitial"></span>
       </div>
       <div class="bl-name" id="blName"></div>
-      <div class="bl-status" id="blStatus">signing in</div>
+      <div class="bl-status" id="blStatus" role="status">booting</div>
+      <div class="bl-bar" aria-hidden="true"><i></i></div>
     </div>
     <button class="boot-skip" id="bootSkip">skip ⟶</button>
   </section>
@@ -55,7 +56,6 @@
   <div class="scroller" id="scroller" tabindex="-1">
   <main id="desktop" class="desktop" aria-label="Desktop" hidden>
     <div class="wash wash-a"></div><div class="wash wash-b"></div><div class="wash wash-c"></div>
-    <div class="watermark" id="watermark"></div>
     <div class="icons" id="icons"></div>
     <aside class="note" id="note">
       <p>hi —<br/>welcome to my desk.</p>
@@ -63,13 +63,6 @@
       <button class="note-act" data-skip>skip to main content ↓</button>
       <span class="note-sign">— s.</span>
     </aside>
-    <button class="desk-more" id="deskMore" data-skip aria-label="See more, in detail, on the website below">
-      <svg viewBox="0 0 120 120" aria-hidden="true">
-        <defs><path id="dmRing" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs>
-        <text><textPath href="#dmRing">see more · in detail · scroll down · </textPath></text>
-      </svg>
-      <span class="dm-arrow" aria-hidden="true">↓</span>
-    </button>
     <div class="windows" id="windows"></div>
   </main>
 
@@ -78,6 +71,8 @@
     <div class="site-body" id="siteBody"></div>
   </section>
   </div>
+
+  <div class="nav-veil" id="navVeil" aria-hidden="true"></div>
 
   <!-- taskbar -->
   <nav class="taskbar" id="taskbar" aria-label="Navigation" hidden>
