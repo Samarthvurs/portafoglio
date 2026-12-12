@@ -66,7 +66,22 @@
       <span class="note-sign">— s.</span>
     </aside>
     <div class="windows" id="windows"></div>
+    <button class="lock-toggle open" id="lockToggle" aria-label="Lock the desk and switch to the scrolling portfolio">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path class="shackle" d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="9" width="12" height="8.5" rx="2" fill="currentColor"/></svg><span class="lt-label">lock</span><span class="lt-hint">scroll view</span>
+    </button>
   </main>
+
+  <!-- the same portfolio as a normal scrolling page -->
+  <section class="site" id="site" aria-label="Portfolio" tabindex="-1" hidden>
+    <header class="site-bar">
+      <a class="site-mark" href="#site-top" data-jump="site-top"></a>
+      <nav class="site-nav" id="siteNav" aria-label="Sections"></nav>
+      <button class="lock-toggle" id="unlockToggle" aria-label="Unlock the desk and go back to the desktop">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="shackle" d="M6.5 9V6.5a3.5 3.5 0 0 1 7 0V9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="9" width="12" height="8.5" rx="2" fill="currentColor"/></svg><span class="lt-label">unlock</span><span class="lt-hint">desktop</span>
+      </button>
+    </header>
+    <div class="site-body" id="siteBody"></div>
+  </section>
 
   <!-- taskbar -->
   <nav class="taskbar" id="taskbar" aria-label="Navigation" hidden>

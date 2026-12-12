@@ -89,6 +89,7 @@
     const boot = $("#boot");
     boot.classList.add("out");
     setTimeout(() => boot.remove(), 1100);
+    if (location.hash === "#portfolio") lockDesk();
   }
 
   $("#boot").addEventListener("click", enterDesktop);
@@ -370,7 +371,7 @@
   }
 
   document.addEventListener("keydown", e => {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || siteOpen) return;
     if (!$("#idwall").hidden) return closeIDWall();
     if (focusedId) close(focusedId);
   });
@@ -573,6 +574,7 @@
       history: ["what you've typed", () => history.forEach((h, i) => print(`${String(i + 1).padStart(3)}  ${esc(h)}`))],
       clear: ["clean the screen", () => { out.innerHTML = ""; }],
       exit: ["close the terminal", () => close("terminal")],
+      lock: ["switch to the scrolling page", () => { print("locking the desk…", "t-dim"); setTimeout(lockDesk, 300); }],
       // hidden ones
       namaste: [null, () => CMDS.hello[1]()],
       sudo: [null, () => print("nice try. this desk runs on trust, not root.", "t-dim")],
@@ -683,6 +685,121 @@
     addEventListener("pointerup", () => dot.classList.remove("down"));
     document.documentElement.addEventListener("mouseleave", () => dot.classList.remove("on"));
   })();
+
+  /* ---------------- lock: the desk becomes a normal scrolling page ---------------- */
+  let siteBuilt = false, siteOpen = false;
+  const SECTIONS = [
+    ["about", "about"], ["work", "work"], ["leadership", "leadership"],
+    ["resume", "résumé"], ["writing", "writing"], ["contact", "contact"]
+  ];
+
+  function leadershipHTML() {
+    return `
+      <p class="kicker">activities &amp; leadership</p>
+      <h2 class="display">Where I <em>lead.</em></h2>
+      <div class="badges">${C.activities.map(a => `
+        <article class="badge" style="--tone:${esc(a.tone)}">
+          <div class="badge-strap"><span>${esc(a.strap)}</span></div>
+          <div class="badge-body">
+            <span class="slot"></span>
+            <p class="badge-org">${esc(a.org)}</p>
+            <h3 class="badge-role">${esc(a.role)}</h3>
+            <p class="badge-when">${esc(a.tenure)}</p>
+            <p class="badge-sum">${esc(a.summary)}</p>
+            <ul>${a.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
+            <div class="badge-foot"><span class="barcode"></span><span class="badge-id">${esc(a.idNo)}</span></div>
+          </div>
+        </article>`).join("")}
+      </div>`;
+  }
+
+  function buildSite() {
+    if (siteBuilt) return; siteBuilt = true;
+    const [first, ...rest] = C.name.split(" ");
+    const email = C.contact.channels.find(c => c.label === "email");
+    $(".site-mark").textContent = C.name.toLowerCase();
+    $("#siteNav").innerHTML = SECTIONS.map(([id, label]) => `<a href="#site-${id}" data-jump="site-${id}">${label}</a>`).join("");
+    const content = {
+      about: RENDER.about(), work: RENDER.projects(), leadership: leadershipHTML(),
+      resume: `<h2 class="display site-only">The short <em>version.</em></h2>${RENDER.resume()}`,
+      writing: RENDER.articles(), contact: RENDER.contact()
+    };
+    $("#siteBody").innerHTML = `
+      <section class="site-hero" id="site-top">
+        <div class="hero-text">
+          <p class="kicker">portfolio · ${new Date().getFullYear()}</p>
+          <h1 class="hero-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
+          <p class="hero-tag">${esc(C.tagline)}</p>
+          <p class="hero-hello">Hello · ನಮಸ್ಕಾರ · नमस्ते · నమస్కారం</p>
+          <div class="hero-cta">
+            <a class="btn-ink" href="#site-work" data-jump="site-work">see the work ↓</a>
+            ${email ? `<a class="btn-line" href="${esc(email.url)}">say hi</a>` : ""}
+          </div>
+        </div>
+        ${C.avatar ? `<img class="hero-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="307" height="360">` : ""}
+      </section>
+      ${SECTIONS.map(([id]) => `<section class="site-sec" id="site-${id}">${content[id]}</section>`).join("")}
+      <footer class="site-foot">
+        <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
+        <span class="foot-note">this site is also a tiny desktop — <button class="btn-line" data-unlock>unlock it ↗</button></span>
+      </footer>`;
+    wireContent("projects", $("#siteBody"));
+
+    const site = $("#site");
+    site.addEventListener("click", e => {
+      const j = e.target.closest("[data-jump]");
+      if (j) { e.preventDefault(); $("#" + j.dataset.jump)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
+      if (e.target.closest("[data-unlock]")) unlockDesk();
+    });
+
+    // sections ink in as they scroll into view; the nav marks where you are
+    const links = new Map([...$("#siteNav").children].map(a => [a.dataset.jump, a]));
+    const io = new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add("seen"); io.unobserve(en.target); }
+    }), { root: site, threshold: 0.08 });
+    const secs = [...site.querySelectorAll(".site-sec")];
+    secs.forEach(sec => io.observe(sec));
+    let ticking = false;
+    const markActive = () => {                                   // the last section whose top has passed 40% of the screen
+      ticking = false;
+      const line = site.clientHeight * 0.4;
+      let cur = null;
+      secs.forEach(sec => { if (sec.getBoundingClientRect().top < line) cur = sec.id; });
+      links.forEach((a, id) => a.classList.toggle("on", id === cur));
+    };
+    site.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(markActive); } }, { passive: true });
+  }
+
+  function lockDesk() {
+    if (siteOpen) return;
+    siteOpen = true;
+    buildSite();
+    const t = $("#lockToggle");
+    t.classList.remove("open");                                  // the shackle snaps shut…
+    setTimeout(() => {                                           // …then the page slides up over the desk
+      const site = $("#site");
+      site.hidden = false;
+      site.scrollTop = 0;
+      requestAnimationFrame(() => requestAnimationFrame(() => site.classList.add("in")));
+      $("#unlockToggle").classList.remove("open");
+      setTimeout(() => site.focus({ preventScroll: true }), 300);
+      history.replaceState(null, "", "#portfolio");
+    }, reduced ? 0 : 260);
+  }
+
+  function unlockDesk() {
+    if (!siteOpen) return;
+    const site = $("#site");
+    $("#unlockToggle").classList.add("open");
+    setTimeout(() => {
+      site.classList.remove("in");
+      setTimeout(() => { site.hidden = true; siteOpen = false; $("#lockToggle").classList.add("open"); }, reduced ? 0 : 760);
+      history.replaceState(null, "", location.pathname + location.search);
+    }, reduced ? 0 : 220);
+  }
+
+  $("#lockToggle").addEventListener("click", lockDesk);
+  $("#unlockToggle").addEventListener("click", unlockDesk);
 
   /* ---------------- activities & leadership: lanyards ---------------- */
   let swingRAF = null, swings = [];
