@@ -19,7 +19,7 @@ window.PORTFOLIO = {
     ],
     now: [
       "Studying — B.Tech CSE (Cybersecurity), 5th semester",
-      "Leading — events at the Office of Alumni Relations",
+      "Leading — as Vice Chair of the Office of Alumni Relations",
       "Supporting — peers on campus with the Peer Support Club"
     ],
     toolkit: ["Python", "Java", "C", "SQL (Postgres)", "JavaScript", "HTML / CSS", "Pandas", "scikit-learn", "PyTorch", "FastAPI", "Django", "Azure", "Git"],
@@ -90,30 +90,30 @@ window.PORTFOLIO = {
       org: "Office of Alumni Relations",
       strap: "OFFICE OF ALUMNI RELATIONS · MIT BENGALURU",
       kind: "office",
-      role: "Head of Events",
-      idNo: "OAR·0126",
-      tenure: "Jan 2026 — Present",
-      tone: "#4A4A4A",
-      summary: "Plan and run the events that bring alumni and students together.",
+      role: "Vice Chair",
+      idNo: "OAR·VC01",
+      tenure: "[20XX] — Present",
+      tone: "#3E3E3E",
+      summary: "Help steer the office: its events, its outreach and the student team behind them.",
       points: [
-        "Lead planning, logistics and execution of alumni events",
-        "Run networking and mentorship programmes",
-        "Coordinate alumni, internal teams and external partners"
+        "Help lead the office alongside the Chair",
+        "Oversee the student team and its event calendar",
+        "Keep alumni, students and the institute connected"
       ]
     },
     {
       org: "Office of Alumni Relations",
       strap: "OFFICE OF ALUMNI RELATIONS · MIT BENGALURU",
       kind: "office",
-      role: "[Your role]",
-      idNo: "OAR·0000",
-      tenure: "[20XX] — [20XX]",
-      tone: "#3E3E3E",
-      summary: "[One or two lines on this role at the Office of Alumni Relations.]",
+      role: "Head of Events",
+      idNo: "OAR·0126",
+      tenure: "Jan 2026 — [20XX]",
+      tone: "#4A4A4A",
+      summary: "Plan and run the events that bring alumni and students together.",
       points: [
-        "[Something you led or organised]",
-        "[Who you worked with]",
-        "[A number that shows impact]"
+        "Lead planning, logistics and execution of alumni events",
+        "Run networking and mentorship programmes",
+        "Coordinate alumni, internal teams and external partners"
       ]
     },
     {
@@ -148,7 +148,8 @@ window.PORTFOLIO = {
     ],
     leadership: [
       { title: "General Secretary", sub: "Developers Club, MIT Bengaluru", when: "Jun 2025 — May 2026" },
-      { title: "Head of Events", sub: "Office of Alumni Relations, MIT Bengaluru", when: "Jan 2026 — present" },
+      { title: "Vice Chair", sub: "Office of Alumni Relations, MIT Bengaluru", when: "[20XX] — present" },
+      { title: "Head of Events", sub: "Office of Alumni Relations, MIT Bengaluru", when: "Jan 2026 — [20XX]" },
       { title: "Peer Supporter", sub: "Peer Support Club, MAHE Bengaluru · Gatekeeper-trained", when: "Aug 2025 — present" }
     ],
     skills: [
