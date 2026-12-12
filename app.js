@@ -49,7 +49,7 @@
     const t0 = performance.now();
     const frame = now => {
       if (entered) return;
-      const el = now - t0, i = Math.floor(el / HOLD);
+      const el = Math.max(0, now - t0), i = Math.floor(el / HOLD);   // rAF's timestamp can be a little before t0
       if (i >= words.length) { ctx.clearRect(0, 0, W, H); return signIn(); }
       const w = words[i], local = el - i * HOLD;
       let alpha = 1, dy = 0;
@@ -115,7 +115,7 @@
 
   const APPS = {
     projects: { label: "projects", file: "projects/", title: "projects", w: 760, h: 560 },
-    about: { label: "about me", file: "about_me.txt", title: "about me", w: 700, h: 540 },
+    about: { label: "about me", short: "about", file: "about_me.txt", title: "about me", w: 700, h: 540 },
     articles: { label: "articles", file: "articles/", title: "articles", w: 680, h: 500 },
     contact: { label: "contact", file: "contact.card", title: "contact", w: 600, h: 500 },
     activities: { label: "activities", file: "activities &\nleadership", special: true },
@@ -153,7 +153,8 @@
     const tb = $("#tbApps");
     TASKBAR_ORDER.forEach(id => {
       const b = document.createElement("button");
-      b.className = "tb-app"; b.dataset.app = id; b.textContent = APPS[id].label;
+      b.className = "tb-app"; b.dataset.app = id;
+      b.innerHTML = APPS[id].short ? `<span class="tb-long">${APPS[id].label}</span><span class="tb-short">${APPS[id].short}</span>` : APPS[id].label;
       b.addEventListener("click", () => taskbarClick(id));
       tb.appendChild(b);
     });
@@ -668,7 +669,7 @@
     const n = C.activities.length, GAP = 44, CARD_W = 270, CARD_H = 400;
     let scale = Math.min(1, (innerWidth - 80 - (n - 1) * GAP) / (n * CARD_W));
     const scroll = scale < 0.6;
-    if (scroll) scale = 0.62;
+    if (scroll) scale = 0.8;                                     // stay readable on phones
     host.classList.toggle("scroll", scroll);
     host.style.setProperty("--card-scale", scale.toFixed(3));
     host.style.setProperty("--lan-w", `${Math.round(CARD_W * scale)}px`);
