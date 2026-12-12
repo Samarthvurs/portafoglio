@@ -71,7 +71,9 @@
     about: `<circle class="blot" cx="24" cy="26" r="20"/><rect x="10" y="5" width="28" height="38" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="24" cy="19" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14.5 37c1.8-6 5.4-8.5 9.5-8.5s7.7 2.5 9.5 8.5" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
     articles: `<circle class="blot" cx="24" cy="26" r="20"/><path d="M15 9V5h26v32h-4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="8" y="9" width="29" height="34" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M14 18h17M14 24h17M14 30h11" stroke="currentColor" stroke-width="1.4"/>`,
     contact: `<circle class="blot" cx="24" cy="26" r="20"/><rect x="5" y="12" width="38" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 13.5 24 27l18.5-13.5" fill="none" stroke="currentColor" stroke-width="1.4"/>`,
-    activities: `<circle class="blot" cx="24" cy="28" r="20"/><path d="M19 15 23 2M29 15 25 2" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="14" width="26" height="32" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="20" y="17.5" width="8" height="2" rx="1" fill="currentColor"/><circle cx="24" cy="28" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M17 39h14M19 42.5h10" stroke="currentColor" stroke-width="1.4"/>`
+    activities: `<circle class="blot" cx="24" cy="28" r="20"/><path d="M19 15 23 2M29 15 25 2" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="14" width="26" height="32" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="20" y="17.5" width="8" height="2" rx="1" fill="currentColor"/><circle cx="24" cy="28" r="4.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M17 39h14M19 42.5h10" stroke="currentColor" stroke-width="1.4"/>`,
+    resume: `<circle class="blot" cx="24" cy="26" r="20"/><path d="M11 5h19l8 8v30H11z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M30 5v8h8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M16 20h12M16 25h16M16 30h16M16 35h10" stroke="currentColor" stroke-width="1.4"/>`,
+    terminal: `<circle class="blot" cx="24" cy="26" r="20"/><rect x="5" y="9" width="38" height="30" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5 15.5h38" stroke="currentColor" stroke-width="1.4"/><path d="M11.5 22l5 4-5 4M20 31h9" fill="none" stroke="currentColor" stroke-width="1.4"/>`
   };
 
   const APPS = {
@@ -79,9 +81,11 @@
     about: { label: "about me", file: "about_me.txt", title: "about me", w: 700, h: 540 },
     articles: { label: "articles", file: "articles/", title: "articles", w: 680, h: 500 },
     contact: { label: "contact", file: "contact.card", title: "contact", w: 600, h: 500 },
-    activities: { label: "activities", file: "activities &\nleadership", special: true }
+    activities: { label: "activities", file: "activities &\nleadership", special: true },
+    resume: { label: "résumé", file: "resume.pdf", title: "résumé", w: 780, h: 600 },
+    terminal: { label: "terminal", file: "terminal", title: "terminal", w: 640, h: 420 }
   };
-  const DESK_ORDER = ["about", "projects", "articles", "activities", "contact"];
+  const DESK_ORDER = ["about", "projects", "articles", "activities", "resume", "terminal", "contact"];
   const TASKBAR_ORDER = ["projects", "articles", "about", "contact"];
 
   let built = false;
@@ -117,6 +121,8 @@
       tb.appendChild(b);
     });
     $("#tbMark").addEventListener("click", showDesktop);
+    $("#tbTheme").addEventListener("click", e => setTheme(isDark() ? "light" : "dark", e.currentTarget));
+    syncThemeButton();
 
     // sticky note
     makeDraggable($("#note"), $("#note"), {});
@@ -134,8 +140,9 @@
         el.style.left = `${12 + (i % cols) * cw + (cw - 104) / 2}px`;
         el.style.top = `${70 + Math.floor(i / cols) * 120}px`;
       } else {
-        el.style.left = "28px";
-        el.style.top = `${64 + i * 112}px`;
+        const rows = Math.max(3, Math.floor((innerHeight - 64 - 90) / 108));   // wrap into a 2nd column on short screens
+        el.style.left = `${28 + Math.floor(i / rows) * 112}px`;
+        el.style.top = `${64 + (i % rows) * 108}px`;
       }
     });
   }
@@ -221,7 +228,7 @@
           <button data-act="close" aria-label="Close">${CTRL.close}</button>
         </div>
       </header>
-      <div class="win-body">${RENDER[id]()}</div>`;
+      <div class="win-body${id === "terminal" ? " term" : ""}">${RENDER[id]()}</div>`;
 
     const w = Math.min(a.w, innerWidth - 40), h = Math.min(a.h, innerHeight - 130);
     const off = (cascade++ % 5) * 28;
@@ -396,10 +403,42 @@
             <span class="chan-val">${esc(c.value)}</span>
             <span>↗</span>
           </a>`).join("")}`;
+    },
+    resume() {
+      const R = C.resume, email = C.contact.channels.find(c => c.label === "email");
+      const item = (title, sub, when, note) => `
+        <div class="cv-item">
+          <div class="cv-row"><span class="cv-title">${esc(title)}</span>${when ? `<span class="cv-when">${esc(when)}</span>` : ""}</div>
+          ${sub ? `<div class="cv-sub">${esc(sub)}</div>` : ""}
+          ${note ? `<p class="cv-note">${esc(note)}</p>` : ""}
+        </div>`;
+      return `
+        <div class="cv-head">
+          <div>
+            <p class="kicker">résumé</p>
+            <h2 class="cv-name">${esc(C.fullName || C.name)}</h2>
+            <div class="cv-meta">
+              <span>${esc(R.location)}</span>
+              ${email ? `<a href="${esc(email.url)}">${esc(email.value)}</a>` : ""}
+              <a href="https://github.com/Samarthvurs" target="_blank" rel="noopener">github ↗</a>
+            </div>
+          </div>
+          ${R.pdf ? `<a class="cv-dl" href="${esc(R.pdf)}" download>download pdf ↓</a>` : ""}
+        </div>
+        <section class="cv-sec"><span class="cv-label">education</span><div>${R.education.map(e => item(e.title, e.sub, e.when, e.note)).join("")}</div></section>
+        <section class="cv-sec"><span class="cv-label">projects</span><div>${C.projects.map(p => item(p.title, p.tags.join(" · "), p.year, p.blurb)).join("")}</div></section>
+        <section class="cv-sec"><span class="cv-label">leadership</span><div>${R.leadership.map(e => item(e.title, e.sub, e.when)).join("")}</div></section>
+        <section class="cv-sec"><span class="cv-label">skills</span><div>${R.skills.map(g => `<div class="cv-skill"><b>${esc(g.group)}</b><span>${esc(g.items)}</span></div>`).join("")}</div></section>
+        <section class="cv-sec"><span class="cv-label">certificates</span><ul class="cv-certs">${R.certificates.map(c => `<li>${esc(c)}</li>`).join("")}</ul></section>`;
+    },
+    terminal() {
+      return `<div class="term-out"></div>
+        <label class="term-line"><span class="prompt">guest@${esc(C.firstName.toLowerCase())}:~$</span><input class="term-in" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Terminal input" /></label>`;
     }
   };
 
   function wireContent(id, el) {
+    if (id === "terminal") return wireTerminal(el);
     if (id === "projects") {
       el.querySelectorAll(".proj-row").forEach(row => row.addEventListener("click", () => {
         const p = row.parentElement, open = !p.classList.contains("open");
@@ -408,6 +447,180 @@
       }));
     }
   }
+
+  /* ---------------- terminal ---------------- */
+  function wireTerminal(el) {
+    const body = el.querySelector(".win-body"), out = el.querySelector(".term-out"), input = el.querySelector(".term-in");
+    const history = [];
+    let hIdx = 0;
+    const print = (html = "", cls = "") => {
+      const d = document.createElement("div");
+      if (cls) d.className = cls;
+      d.innerHTML = html;
+      out.appendChild(d);
+      body.scrollTop = body.scrollHeight;
+    };
+    const link = (url, label) => `<a href="${esc(url)}" ${url.startsWith("mailto") ? "" : 'target="_blank" rel="noopener"'}>${esc(label)}</a>`;
+    const FILES = ["about_me.txt", "projects/", "articles/", "activities/", "resume.pdf", "contact.card"];
+    const OPENABLE = { about: "about", "about_me.txt": "about", projects: "projects", "projects/": "projects", articles: "articles", "articles/": "articles",
+      activities: "activities", "activities/": "activities", leadership: "activities", resume: "resume", "resume.pdf": "resume", cv: "resume",
+      contact: "contact", "contact.card": "contact", terminal: "terminal" };
+
+    const CMDS = {
+      help: ["list commands", () => {
+        Object.entries(CMDS).filter(([, v]) => v[0]).forEach(([k, v]) => print(`  <span class="t-acc">${k.padEnd(10)}</span><span class="t-dim">${esc(v[0])}</span>`));
+        print(`<span class="t-dim">  tab completes · ↑ ↓ history · esc closes</span>`);
+      }],
+      whoami: ["who's desk this is", () => { print(`<span class="t-head">${esc(C.fullName || C.name)}</span>`); print(esc(C.tagline), "t-dim"); }],
+      about: ["a little about me", () => { C.about.paragraphs.forEach(p => print(esc(p))); }],
+      ls: ["list files", a => {
+        const dir = (a[0] || "").replace(/\/$/, "");
+        if (!dir) return print(FILES.map(f => f.endsWith("/") ? `<span class="t-acc">${f}</span>` : f).join("   "));
+        if (dir === "projects") return C.projects.forEach((p, i) => print(`${String(i + 1).padStart(2, "0")}  ${esc(p.title)}  <span class="t-dim">${esc(p.blurb)}</span>`));
+        if (dir === "articles") return C.articles.forEach(x => print(`${esc(x.date)}  ${esc(x.title)}`));
+        if (dir === "activities") return C.resume.leadership.forEach(x => print(`${esc(x.title)}  <span class="t-dim">${esc(x.sub)} · ${esc(x.when)}</span>`));
+        print(`ls: ${esc(dir)}: no such directory`, "t-err");
+      }],
+      cat: ["read a file", a => {
+        const f = a[0];
+        if (!f) return print("cat: which file? try 'ls'", "t-err");
+        if (f === "about_me.txt") return CMDS.about[1]();
+        if (f === "contact.card") return CMDS.contact[1]();
+        if (f === "resume.pdf") { print("it's a pdf, so opening it in a window instead…", "t-dim"); return openApp("resume"); }
+        print(`cat: ${esc(f)}: no such file`, "t-err");
+      }],
+      open: ["open a window — open projects", a => {
+        const t = OPENABLE[(a[0] || "").toLowerCase()];
+        if (!t) return print(`open: try one of: ${Object.keys(APPS).join(", ")}`, "t-err");
+        if (t === "terminal") return print("you're already here.", "t-dim");
+        openApp(t); print(`opening ${t}…`, "t-dim");
+      }],
+      projects: ["what I've built", () => CMDS.ls[1](["projects"])],
+      skills: ["my toolkit", () => C.resume.skills.forEach(g => print(`<span class="t-acc">${esc(g.group.padEnd(10))}</span>${esc(g.items)}`))],
+      education: ["where I study", () => C.resume.education.forEach(e => { print(esc(e.title)); print(`${esc(e.sub)} · ${esc(e.when)}`, "t-dim"); })],
+      resume: ["open my résumé", () => { openApp("resume"); print("opening résumé…", "t-dim"); }],
+      contact: ["ways to reach me", () => C.contact.channels.forEach(c => print(`<span class="t-acc">${esc(c.label.padEnd(10))}</span>${c.url && c.url !== "#" ? link(c.url, c.value) : esc(c.value)}`))],
+      theme: ["theme dark | light", a => {
+        const t = a[0] || (isDark() ? "light" : "dark");
+        if (!["dark", "light"].includes(t)) return print("theme: dark or light", "t-err");
+        setTheme(t); print(`switched to ${t}.`, "t-dim");
+      }],
+      hello: ["say hi", () => print("Hello · ನಮಸ್ಕಾರ · नमस्ते · నమస్కారం")],
+      date: ["today", () => print(new Date().toString())],
+      echo: ["say it back", a => print(esc(a.join(" ")))],
+      history: ["what you've typed", () => history.forEach((h, i) => print(`${String(i + 1).padStart(3)}  ${esc(h)}`))],
+      clear: ["clean the screen", () => { out.innerHTML = ""; }],
+      exit: ["close the terminal", () => close("terminal")],
+      // hidden ones
+      namaste: [null, () => CMDS.hello[1]()],
+      sudo: [null, () => print("nice try. this desk runs on trust, not root.", "t-dim")],
+      rm: [null, () => print("nothing here can be deleted. on purpose.", "t-dim")],
+      cd: [null, () => print("there's only one folder here, and you're already in it.", "t-dim")],
+      pwd: [null, () => print(`/home/${esc(C.firstName.toLowerCase())}/desk`)],
+      github: [null, () => print(link("https://github.com/Samarthvurs", "github.com/Samarthvurs"))]
+    };
+
+    function run(line) {
+      print(`<span class="prompt">guest@${esc(C.firstName.toLowerCase())}:~$</span> ${esc(line)}`);
+      const [cmd, ...args] = line.trim().split(/\s+/);
+      if (!cmd) return;
+      history.push(line); hIdx = history.length;
+      const c = CMDS[cmd.toLowerCase()];
+      if (c) c[1](args);
+      else print(`command not found: ${esc(cmd)} — try 'help'`, "t-err");
+    }
+
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); run(input.value); input.value = ""; }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (hIdx > 0) input.value = history[--hIdx]; }
+      else if (e.key === "ArrowDown") { e.preventDefault(); hIdx = Math.min(history.length, hIdx + 1); input.value = history[hIdx] || ""; }
+      else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); out.innerHTML = ""; }
+      else if (e.key === "Tab") {
+        e.preventDefault();
+        const parts = input.value.split(/\s+/), last = parts[parts.length - 1].toLowerCase();
+        const pool = parts.length > 1 ? [...new Set([...Object.keys(OPENABLE), ...FILES])] : Object.keys(CMDS).filter(k => CMDS[k][0]);
+        const hits = pool.filter(x => x.startsWith(last));
+        if (hits.length === 1) { parts[parts.length - 1] = hits[0]; input.value = parts.join(" ") + (parts.length === 1 ? " " : ""); }
+        else if (hits.length > 1) print(hits.join("   "), "t-dim");
+      }
+    });
+    body.addEventListener("click", () => { if (!getSelection().toString()) input.focus({ preventScroll: true }); });
+
+    print(`<span class="t-head">${esc(C.firstName.toLowerCase())}'s terminal</span>`);
+    print("type 'help' to look around, or try 'whoami'.", "t-dim");
+    print("");
+    setTimeout(() => input.focus({ preventScroll: true }), 350);
+  }
+
+  /* ---------------- light / dark ---------------- */
+  const isDark = () => document.documentElement.dataset.theme === "dark";
+  function syncThemeButton() {
+    const b = $("#tbTheme");
+    if (b) b.setAttribute("aria-label", isDark() ? "Switch to light mode" : "Switch to dark mode");
+  }
+  function setTheme(t, from) {
+    if ((t === "dark") === isDark()) return;
+    const root = document.documentElement;
+    const apply = () => {
+      if (t === "dark") root.dataset.theme = "dark"; else delete root.dataset.theme;
+      try { localStorage.setItem("theme", t); } catch (e) {}
+      syncThemeButton();
+    };
+    const r = (from || $("#tbTheme")).getBoundingClientRect();
+    root.style.setProperty("--vt-x", `${r.left + r.width / 2}px`);
+    root.style.setProperty("--vt-y", `${r.top + r.height / 2}px`);
+    if (document.startViewTransition && !reduced) document.startViewTransition(apply);   // ink spreads out from the toggle
+    else { root.classList.add("theming"); apply(); setTimeout(() => root.classList.remove("theming"), 600); }
+  }
+
+  /* ---------------- cursor: ink dot + fading trail ---------------- */
+  (function initCursor() {
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const root = document.documentElement, dot = $("#cursor");
+    root.classList.add("custom-cursor");
+    const HOVER = "a, button, .icon, .win-bar, .card-wrap, .note, [role=button], label.term-line";
+    const TEXT = ".term, input, textarea";
+
+    const canvas = $("#trail"), ctx = canvas.getContext("2d");
+    const LIFE = 520;
+    let pts = [], raf = null, rgb = "74,74,74";
+    function size() {
+      const dpr = window.devicePixelRatio || 1;            // re-run on zoom too, so the trail stays crisp
+      canvas.width = Math.round(innerWidth * dpr);
+      canvas.height = Math.round(innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    size(); addEventListener("resize", size);
+    function draw(now) {
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      pts = pts.filter(p => now - p.t < LIFE);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (let i = 1; i < pts.length; i++) {
+        const k = 1 - (now - pts[i].t) / LIFE;
+        ctx.strokeStyle = `rgba(${rgb},${(k * 0.32).toFixed(3)})`;
+        ctx.lineWidth = 0.6 + k * 4.2;
+        ctx.beginPath(); ctx.moveTo(pts[i - 1].x, pts[i - 1].y); ctx.lineTo(pts[i].x, pts[i].y); ctx.stroke();
+      }
+      raf = pts.length ? requestAnimationFrame(draw) : null;
+    }
+
+    addEventListener("pointermove", e => {
+      if (e.pointerType !== "mouse") return;
+      dot.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      dot.classList.add("on");
+      const t = e.target instanceof Element ? e.target : null;
+      const text = !!t?.closest(TEXT);
+      dot.classList.toggle("text", text);
+      dot.classList.toggle("hover", !text && !!t?.closest(HOVER));
+      if (reduced || $("#desktop").hidden) return;
+      if (!pts.length) rgb = getComputedStyle(root).getPropertyValue("--trail").trim() || rgb;
+      pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      if (!raf) raf = requestAnimationFrame(draw);
+    }, { passive: true });
+    addEventListener("pointerdown", () => dot.classList.add("down"));
+    addEventListener("pointerup", () => dot.classList.remove("down"));
+    document.documentElement.addEventListener("mouseleave", () => dot.classList.remove("on"));
+  })();
 
   /* ---------------- activities & leadership: lanyards ---------------- */
   let swingRAF = null, swings = [];

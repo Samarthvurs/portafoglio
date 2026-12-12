@@ -5,58 +5,51 @@
 ------------------------------------------------------------------- */
 window.PORTFOLIO = {
   name: "Samarth V Urs",
+  fullName: "Samarth Veeraraje Urs",
   firstName: "Samarth",
   initials: "S",
-  tagline: "Student, developer, and a person who cares how things feel.",
+  tagline: "Computer science (cybersecurity) student who builds with data, cloud and the web.",
   photo: "", // optional: path to a square photo, e.g. "assets/me.jpg"
 
   about: {
     intro: "Hi, I'm Samarth.",
     paragraphs: [
-      "[A couple of lines about who you are — what you study, what you build, what pulls you in.]",
-      "[A second paragraph: the kind of work you want to do next, or what you're curious about right now.]"
+      "I'm a B.Tech Computer Science and Engineering (Cybersecurity) student at Manipal Institute of Technology, Bengaluru. I like building things end to end: the data, the model, the API and the screen someone actually uses.",
+      "Recently that's meant an AI study assistant on Azure and a machine-learning platform that predicts EV battery health. Outside of code I like running things: events, clubs, and the people who make them work."
     ],
     now: [
-      "[Currently building …]",
-      "[Currently learning …]",
-      "[Currently reading …]"
+      "Studying — B.Tech CSE (Cybersecurity), 5th semester",
+      "Leading — events at the Office of Alumni Relations",
+      "Supporting — peers on campus with the Peer Support Club"
     ],
-    toolkit: ["JavaScript", "Python", "HTML / CSS", "Git", "Figma"],
-    education: "[Degree] — [College / University], [Years]"
+    toolkit: ["Python", "Java", "C", "SQL (Postgres)", "JavaScript", "HTML / CSS", "Pandas", "scikit-learn", "PyTorch", "FastAPI", "Django", "Azure", "Git"],
+    education: "B.Tech CSE (Cybersecurity) — Manipal Institute of Technology, Bengaluru · 2024 — present · CGPA 8.07"
   },
 
   projects: [
+    {
+      title: "Intelligent Study Assistant",
+      year: "",
+      tags: ["Azure Cosmos DB", "Azure OpenAI", "REST APIs", "Git"],
+      blurb: "Upload your study material; get learning resources back.",
+      detail: "I designed the application database on Azure Cosmos DB (users, subjects, uploaded files and async processing states) and built the full AI document pipeline: secure uploads, text extraction, cloud storage and automatic generation of learning resources with Azure OpenAI. Built in an agile team with code reviews throughout.",
+      links: []
+    },
+    {
+      title: "Battery Intelligence Platform",
+      year: "",
+      tags: ["Pandas", "scikit-learn", "XGBoost", "SHAP", "FastAPI", "Streamlit"],
+      blurb: "Predicting EV battery health, and explaining why.",
+      detail: "An end-to-end machine-learning pipeline for electric-vehicle battery health: data ingestion, preprocessing and feature engineering, regression models with SHAP explainability, a FastAPI backend for inference and a Streamlit dashboard for analytics.",
+      links: []
+    },
     {
       title: "Portafoglio",
       year: "2026",
       tags: ["HTML", "CSS", "JavaScript"],
       blurb: "This site. A tiny desktop in ink wash, where every page is a window.",
-      detail: "A portfolio built as a minimal operating system: a multilingual greeting, a login screen, and a desktop where projects, writing and contact open as draggable windows. No frameworks — plain HTML, CSS and JS.",
+      detail: "A portfolio built as a minimal operating system: a multilingual greeting, a sign-in, and a desktop where projects, writing, a résumé and a terminal open as draggable windows. No frameworks — plain HTML, CSS and JS.",
       links: [{ label: "source", url: "https://github.com/Samarthvurs/portafoglio" }]
-    },
-    {
-      title: "[Project name]",
-      year: "[Year]",
-      tags: ["[Tech]", "[Tech]"],
-      blurb: "[One line on what it does.]",
-      detail: "[A short paragraph: the problem, what you built, and what you learned.]",
-      links: [{ label: "github", url: "#" }]
-    },
-    {
-      title: "[Project name]",
-      year: "[Year]",
-      tags: ["[Tech]", "[Tech]"],
-      blurb: "[One line on what it does.]",
-      detail: "[A short paragraph: the problem, what you built, and what you learned.]",
-      links: [{ label: "live", url: "#" }]
-    },
-    {
-      title: "[Project name]",
-      year: "[Year]",
-      tags: ["[Tech]"],
-      blurb: "[One line on what it does.]",
-      detail: "[A short paragraph: the problem, what you built, and what you learned.]",
-      links: []
     }
   ],
 
@@ -70,10 +63,9 @@ window.PORTFOLIO = {
     line: "Let's make something.",
     note: "Open to internships, collaborations and good conversations.",
     channels: [
-      { label: "email", value: "[your@email.com]", url: "mailto:[your@email.com]" },
+      { label: "email", value: "samarthvurs@gmail.com", url: "mailto:samarthvurs@gmail.com" },
       { label: "github", value: "@Samarthvurs", url: "https://github.com/Samarthvurs" },
-      { label: "linkedin", value: "[linkedin.com/in/…]", url: "#" },
-      { label: "instagram", value: "[@handle]", url: "#" }
+      { label: "linkedin", value: "[linkedin.com/in/…]", url: "#" }
     ]
   },
 
@@ -81,33 +73,66 @@ window.PORTFOLIO = {
   activities: [
     {
       org: "Developers Club",
-      strap: "DEVELOPERS CLUB",
+      strap: "DEVELOPERS CLUB · MIT BENGALURU",
       kind: "club",
-      role: "[Your role]",
-      idNo: "DC·0417",
-      tenure: "[20XX] — [20XX]",
+      role: "General Secretary",
+      idNo: "DC·0625",
+      tenure: "Jun 2025 — May 2026",
       tone: "#6D8196",
-      summary: "[One or two lines on what the club does and where you fit in.]",
+      summary: "Ran the club's day-to-day: events, members, cross-team coordination and outreach to alumni, industry and student communities.",
       points: [
-        "[Something you led or organised — a hackathon, workshop, session]",
-        "[Something you built for or with the club]",
-        "[A number that shows impact — members, attendees, events]"
+        "Led club operations and event planning",
+        "Organised coding sessions, hackathons and workshops",
+        "Built outreach with alumni and industry professionals"
       ]
     },
     {
       org: "Office of Alumni Relations",
-      strap: "OFFICE OF ALUMNI RELATIONS",
+      strap: "OFFICE OF ALUMNI RELATIONS · MIT BENGALURU",
       kind: "office",
-      role: "[Your role]",
-      idNo: "OAR·0112",
-      tenure: "[20XX] — [20XX]",
+      role: "Head of Events",
+      idNo: "OAR·0126",
+      tenure: "Jan 2026 — Present",
       tone: "#4A4A4A",
-      summary: "[One or two lines on what the office does and what you were responsible for.]",
+      summary: "Plan and run the events that bring alumni and students together.",
       points: [
-        "[An event, meet or reunion you helped run]",
-        "[How you connected students with alumni]",
-        "[A number that shows impact]"
+        "Lead planning, logistics and execution of alumni events",
+        "Run networking and mentorship programmes",
+        "Coordinate alumni, internal teams and external partners"
       ]
     }
-  ]
+  ],
+
+  /* The résumé window. Leave pdf empty to hide the download button,
+     or set it to a file in the repo, e.g. "resume.pdf". */
+  resume: {
+    pdf: "",
+    location: "Bengaluru, India",
+    education: [
+      {
+        title: "Manipal Institute of Technology",
+        sub: "B.Tech in Computer Science and Engineering (Cybersecurity) · CGPA 8.07",
+        when: "2024 — present",
+        note: "Coursework: data structures & algorithms, OOP, computer networks, digital forensics, incident response, cryptography, data analytics & visualisation."
+      }
+    ],
+    leadership: [
+      { title: "General Secretary", sub: "Developers Club, MIT Bengaluru", when: "Jun 2025 — May 2026" },
+      { title: "Head of Events", sub: "Office of Alumni Relations, MIT Bengaluru", when: "Jan 2026 — present" },
+      { title: "Peer Supporter", sub: "Peer Support Club, MAHE Bengaluru · Gatekeeper-trained", when: "Aug 2025 — present" }
+    ],
+    skills: [
+      { group: "languages", items: "Java, Python, C, SQL (Postgres), JavaScript, HTML/CSS" },
+      { group: "data & ml", items: "Pandas, NumPy, Matplotlib, Seaborn, PyTorch, TensorFlow, scikit-learn — EDA, feature engineering, model training & evaluation" },
+      { group: "other", items: "Git/GitHub, Azure, Django, REST APIs, Agile, SDLC" }
+    ],
+    certificates: [
+      "Google Cybersecurity Professional Certificate — Google",
+      "McKinsey Forward Program — McKinsey.org",
+      "Data Analytics Foundation — DeepLearning.AI",
+      "Supervised Machine Learning — Stanford / DeepLearning.AI",
+      "Advanced Learning Algorithms — Stanford / DeepLearning.AI",
+      "Healthcare IT Support — Johns Hopkins University"
+    ]
+  }
 };
