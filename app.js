@@ -118,7 +118,7 @@
   };
 
   const APPS = {
-    projects: { label: "projects", file: "samarth/", title: "files", w: 780, h: 540 },
+    projects: { label: "projects", file: "projects/", title: "files", w: 780, h: 540 },
     about: { label: "about me", short: "about", file: "about_me.txt", title: "about me", w: 700, h: 540 },
     contact: { label: "contact", file: "contact.card", title: "contact", w: 600, h: 500 },
     activities: { label: "activities", file: "activities &\nleadership", special: true },
@@ -258,6 +258,7 @@
     const w = wins[id];
     if (w) { if (w.min) restore(id); else focus(id); return; }
     createWindow(id);
+    if (id === "projects") wins.projects?.el.querySelector("[data-fx]")?._go(["projects"]);
   }
 
   function taskbarClick(id) {
@@ -845,7 +846,7 @@
       <div class="idc" style="--tone:${esc(a.tone)}">
         <span class="slot"></span>
         <div class="card-head"><span class="card-org">${esc(a.org)}</span><span class="card-kind">${esc(a.kind)}</span></div>
-        <div class="card-photo" data-id="${esc(a.idNo)}" ${C.photo ? `style="background-image:url(${esc(C.photo)})"` : ""}></div>
+        <div class="card-photo${C.idPhoto ? " has-photo" : ""}" data-id="${esc(a.idNo)}" ${C.idPhoto ? `style="--photo:url(${esc(C.idPhoto)})"` : ""}></div>
         <div class="card-name">${esc(C.name)}</div>
         <div class="card-role">${esc(a.role)}</div>
         <div class="card-foot"><div class="barcode"></div><div class="card-tenure">${esc(a.tenure)}</div></div>
@@ -880,7 +881,6 @@
             <button class="idc-btn" data-idcard="${i}" aria-label="Open the ${esc(a.org)} card: ${esc(a.role)}">${idFront(a)}</button>
           </div>`).join("")}
         </div>
-        <button class="btn-line lead-lan" data-lanyards>swing them on the desk ↑</button>
       </section>`;
   }
 
@@ -1191,7 +1191,7 @@
               <div class="face front">
                 <div class="slot"></div>
                 <div class="card-head"><span class="card-org">${esc(a.org)}</span><span class="card-kind">${esc(a.kind)}</span></div>
-                <div class="card-photo" data-id="${esc(a.idNo)}" ${C.photo ? `style="background-image:url(${esc(C.photo)})"` : ""}></div>
+                <div class="card-photo${C.idPhoto ? " has-photo" : ""}" data-id="${esc(a.idNo)}" ${C.idPhoto ? `style="--photo:url(${esc(C.idPhoto)})"` : ""}></div>
                 <div class="card-name">${esc(C.name)}</div>
                 <div class="card-role">${esc(a.role)}</div>
                 <div class="card-foot"><div class="barcode"></div><div class="card-tenure">${esc(a.tenure)}<small>tap to flip ↻</small></div></div>

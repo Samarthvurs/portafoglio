@@ -11,6 +11,7 @@ window.PORTFOLIO = {
   tagline: "",
   avatar: "assets/me.webp?v=2", // illustrated portrait used in the terminal banner
   photo: "", // optional: path to a square photo, e.g. "assets/me.jpg"
+  idPhoto: "assets/id.webp", // the portrait printed on the id cards
 
   /* The first thing on the website: a "case file" that plays out as you scroll.
      Each group shows on one side of the portrait, then gives way to the next. */
@@ -48,6 +49,40 @@ window.PORTFOLIO = {
   /* Projects. On the website each one gets its own pinned "stage":
      kind / role / problem / built are shown there in detail. */
   projects: [
+    {
+      title: "PayShield",
+      year: "2026",
+      tags: ["Python", "FastAPI", "PostgreSQL", "MongoDB", "scikit-learn", "Gemini API"],
+      blurb: "A payment API that can't charge you twice — with a fraud model watching every transaction.",
+      kind: "fintech · ml",
+      role: "Design & code · solo",
+      problem: "Payments have to stay correct under concurrency, and fraud has to be caught without blocking real customers.",
+      built: [
+        "A real-time payment API with idempotency keys and row locking, proven by tests to stop double charges and overspending under concurrent requests",
+        "A gradient-boosting fraud model trained on 1.3M transactions — 0.85 PR-AUC at a 0.08% false-positive rate on 555K unseen later ones",
+        "A Gemini decline explainer grounded in a fraud guide via pgvector RAG (100% hit rate @3); card numbers are tokenized and never reach the LLM",
+        "Load-tested to 98.6 payments/sec at 390 ms p95 after fixing a CPU thread-contention bottleneck (4.6× faster); 49 tests, 96% coverage, CI"
+      ],
+      detail: "A real-time payment API with idempotency keys and row locking, a gradient-boosting fraud model (0.85 PR-AUC at 0.08% FPR on 555K unseen transactions), a Gemini decline explainer grounded with pgvector RAG, and load testing to 98.6 payments/sec at 390 ms p95. 49 tests, 96% coverage, CI.",
+      links: [{ label: "GitHub", url: "https://github.com/Samarthvurs/PayShield" }]
+    },
+    {
+      title: "ClaimGuard",
+      year: "2026",
+      tags: ["Python", "LightGBM", "SHAP", "Gemini API", "FastAPI", "Streamlit"],
+      blurb: "Catching insurance claims likely to be denied — before they're submitted.",
+      kind: "healthtech · ml",
+      role: "Design & code · solo",
+      problem: "Denied claims cost time and money; most of the reasons are visible in the paperwork beforehand.",
+      built: [
+        "A claim denial-risk model on 30K synthetic claims with a time-based split — LightGBM hit 0.816 PR-AUC (vs 0.793 baseline) at 92% precision",
+        "A Gemini document checker with PII redaction and verbatim-evidence checks; prompt tuning raised F1 from 0.81 to 0.92",
+        "Hardened the LLM against prompt injection, cutting attack success from 33% to 0% with 100% grounded evidence",
+        "A FastAPI + Streamlit review app with human-in-the-loop decisions; 53 tests, 82% coverage, CI"
+      ],
+      detail: "A claim denial-risk model (LightGBM, 0.816 PR-AUC at 92% precision), a Gemini document checker with PII redaction and verbatim-evidence checks (F1 0.81 → 0.92), prompt-injection hardening (33% → 0% attack success), and a FastAPI + Streamlit human-in-the-loop review app. 53 tests, 82% coverage, CI.",
+      links: [{ label: "GitHub", url: "https://github.com/Samarthvurs/ClaimGuard" }]
+    },
     {
       title: "Intelligent Study Assistant",
       year: "",
@@ -144,7 +179,7 @@ window.PORTFOLIO = {
     channels: [
       { label: "email", value: "samarthvurs@gmail.com", url: "mailto:samarthvurs@gmail.com" },
       { label: "github", value: "@Samarthvurs", url: "https://github.com/Samarthvurs" },
-      { label: "linkedin", value: "[linkedin.com/in/…]", url: "#" }
+      { label: "linkedin", value: "linkedin.com/in/samarth-v-urs", url: "https://www.linkedin.com/in/samarth-v-urs" }
     ]
   },
 

@@ -445,6 +445,9 @@ a { color: inherit; }
   background-size: cover; background-position: center;
   position: relative;
 }
+.card-photo.has-photo {
+  background: var(--photo) 50% 100% / auto 96% no-repeat, linear-gradient(160deg, var(--mist), var(--tone));
+}
 .card-photo::after {
   content: attr(data-id); position: absolute; right: 8px; bottom: 6px;
   font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--paper);
@@ -909,7 +912,6 @@ html, html * { cursor: url("assets/cursor/pointer.cur"), url("assets/cursor/poin
   translate: -18% 0; transition: translate .9s var(--ease);
 }
 .idc-btn:hover .idc::after { translate: 18% 0; }
-.lead-lan { margin-top: 34px; }
 ::view-transition-group(idcard) { animation-duration: .65s; animation-timing-function: cubic-bezier(.7, 0, .2, 1); }
 ::view-transition-old(idcard), ::view-transition-new(idcard) { height: 100%; }
 
