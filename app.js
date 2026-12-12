@@ -910,7 +910,12 @@
       </div>
       <p class="idf-hint">click anywhere to go back · esc</p>`;
   }
-  const vt = fn => (document.startViewTransition && !reduced) ? document.startViewTransition(fn) : (fn(), null);
+  const vt = fn => {                                   // morph with a view transition where the browser has them
+    if (!document.startViewTransition || reduced) { fn(); return null; }
+    const t = document.startViewTransition(fn);
+    t.ready.catch(() => {}); t.finished.catch(() => {});   // an aborted morph (a resize mid-way) just skips the animation
+    return t;
+  };
   function sizeFocus() {
     const f = $("#idFocus"); if (!f) return;
     const wide = innerWidth > 760;
@@ -948,7 +953,7 @@
       if (to) to.style.viewTransitionName = "idcard";
     });
     const done = () => { if (to) to.style.viewTransitionName = ""; };
-    t ? t.finished.finally(done) : done();
+    t ? t.finished.then(done, done) : done();
     (document.querySelector(`[data-idcard="${i}"]`) || idFrom)?.focus({ preventScroll: true });
   }
   function wireFocus(f) {
