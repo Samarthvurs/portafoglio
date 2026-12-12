@@ -263,7 +263,8 @@
   }
 
   function taskbarClick(id) {
-    if (inSite) return jumpTo(SECTION_FOR[id]);              // on the website the taskbar is its nav
+    if (inSite && SECTION_FOR[id]) return jumpTo(SECTION_FOR[id]);   // on the website the taskbar is its nav
+    if (inSite) { toTop(); return setTimeout(() => openApp(id), reduced ? 0 : 900); }   // no section for it: back up to the desk and open it
     const w = wins[id];
     if (!w) { openApp(id); if (id === "projects") wins.projects?.el.querySelector("[data-fx]")?._go(["projects"]); return; }
     if (w.min) return restore(id);
@@ -271,7 +272,7 @@
     focus(id);
   }
 
-  const DETAIL = { about: "site-top", projects: "site-work", articles: "site-writing", contact: "site-contact", resume: "site-resume" };
+  const DETAIL = { about: "site-top", projects: "site-work", contact: "site-contact" };
   function createWindow(id) {
     const a = APPS[id];
     const el = document.createElement("section");
@@ -789,8 +790,8 @@
   /* ---------------- one page: desktop on top, website below; the taskbar rides up between them ---------------- */
   let siteBuilt = false, inSite = false;
   const scroller = $("#scroller"), TB = $("#taskbar");
-  const SECTIONS = ["top", "work", "leadership", "resume", "writing", "contact"];   // "top" is the intro, which is the about
-  const SECTION_FOR = { projects: "site-work", articles: "site-writing", about: "site-top", contact: "site-contact" };
+  const SECTIONS = ["top", "work", "leadership", "contact"];   // "top" is the intro, which is the about
+  const SECTION_FOR = { projects: "site-work", about: "site-top", contact: "site-contact" };
 
   const pad2 = n => String(n).padStart(2, "0");
   function badgeHTML(a) {
@@ -915,8 +916,6 @@
     $("#siteBody").innerHTML = `
       ${workHTML()}
       ${leadHTML()}
-      <section class="site-sec" id="site-resume"><h2 class="display site-only">The short <em>version.</em></h2>${RENDER.resume()}</section>
-      <section class="site-sec" id="site-writing">${RENDER.articles()}</section>
       ${finaleHTML()}
       <footer class="site-foot">
         <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
