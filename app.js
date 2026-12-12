@@ -779,22 +779,6 @@
   const SECTION_FOR = { projects: "site-work", about: "site-top", contact: "site-contact" };
 
   const pad2 = n => String(n).padStart(2, "0");
-  function badgeHTML(a) {
-    return `
-        <article class="badge" style="--tone:${esc(a.tone)}">
-          <div class="badge-strap"><span>${esc(a.strap)}</span></div>
-          <div class="badge-body">
-            <span class="slot"></span>
-            <p class="badge-org">${esc(a.org)}</p>
-            <h3 class="badge-role">${esc(a.role)}</h3>
-            <p class="badge-when">${esc(a.tenure)}</p>
-            <p class="badge-sum">${esc(a.summary)}</p>
-            <ul>${a.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
-            <div class="badge-foot"><span class="barcode"></span><span class="badge-id">${esc(a.idNo)}</span></div>
-          </div>
-        </article>`;
-  }
-
   // the opening: hello, then the portrait walks to the middle and the case file plays out, one side at a time
   function introHTML() {
     const I = C.intro, full = C.fullName || C.name, [first, ...rest] = full.split(" ");
@@ -855,26 +839,133 @@
   }
 
   // leadership: the page keeps scrolling down, the cards slide sideways past you
-  function leadHTML() {
+  // an id card's front, shared by the wall on the site and the big focused view
+  function idFront(a) {
     return `
-      <section class="site-sec lead" id="site-leadership" data-pin>
-        <div class="lead-pin">
-          <header class="lead-head">
-            <p class="kicker">activities &amp; leadership</p>
-            <h2 class="display">Off the <em>keyboard.</em></h2>
-            <p class="lead-sub">${C.activities.length} roles · ${new Set(C.activities.map(a => a.org)).size} organisations · one habit: showing up for people</p>
-            <p class="lead-hint"><b class="lh-pin">keep scrolling</b><b class="lh-swipe">swipe</b> <span>→</span></p>
-          </header>
-          <div class="lead-track">
-            <span class="lead-rail" aria-hidden="true"></span>
-            ${C.activities.map((a, i) => `<div class="hang" style="--tone:${esc(a.tone)};--d:${(i % 2) * 26}px"><span class="hang-strap" aria-hidden="true"></span><span class="hang-clip" aria-hidden="true"></span>${badgeHTML(a)}</div>`).join("")}
-            <div class="lead-end">
-              <p class="lead-end-big">${pad2(C.activities.length)} <em>roles.</em></p>
-              <button class="btn-line" data-lanyards>see them as lanyards ↑</button>
-            </div>
+      <div class="idc" style="--tone:${esc(a.tone)}">
+        <span class="slot"></span>
+        <div class="card-head"><span class="card-org">${esc(a.org)}</span><span class="card-kind">${esc(a.kind)}</span></div>
+        <div class="card-photo" data-id="${esc(a.idNo)}" ${C.photo ? `style="background-image:url(${esc(C.photo)})"` : ""}></div>
+        <div class="card-name">${esc(C.name)}</div>
+        <div class="card-role">${esc(a.role)}</div>
+        <div class="card-foot"><div class="barcode"></div><div class="card-tenure">${esc(a.tenure)}</div></div>
+      </div>`;
+  }
+  function hookSVG(key) {                        // crimp, ring, swivel and a clasp whose tip ends in the card's slot
+    return `<svg class="hook" viewBox="0 0 40 66" aria-hidden="true">
+      <defs><linearGradient id="metal-${key}" x1="0" x2="1"><stop offset="0" stop-color="#f4f4ee"/><stop offset=".45" stop-color="#a3a39d"/><stop offset=".7" stop-color="#e4e4de"/><stop offset="1" stop-color="#85857f"/></linearGradient></defs>
+      <rect x="4" y="0" width="32" height="9" rx="2" fill="url(#metal-${key})"/>
+      <circle cx="20" cy="17" r="6.5" fill="none" stroke="url(#metal-${key})" stroke-width="2.6"/>
+      <rect x="15.5" y="22" width="9" height="11" rx="3" fill="url(#metal-${key})"/>
+      <path d="M20 33c-7 0-9 7-9 13s3 14 9 14 9-6 9-11" fill="none" stroke="url(#metal-${key})" stroke-width="3" stroke-linecap="round"/>
+      <path d="M29 49l-3-9" stroke="url(#metal-${key})" stroke-width="2" stroke-linecap="round"/>
+    </svg>`;
+  }
+  // leadership: every card hangs on one rail, swaying a little; click one to bring it close
+  function leadHTML() {
+    const A = C.activities, lens = [70, 104, 52, 88];
+    return `
+      <section class="site-sec lead" id="site-leadership">
+        <header class="lead-head">
+          <p class="kicker">activities &amp; leadership</p>
+          <h2 class="display">Where I <em>lead.</em></h2>
+          <p class="lead-sub">${A.length} roles · ${new Set(A.map(a => a.org)).size} organisations · pick a card to read it</p>
+        </header>
+        <div class="lw">
+          <span class="lw-rail" aria-hidden="true"></span>
+          ${A.map((a, i) => `
+          <div class="lh" style="--tone:${esc(a.tone)};--len:${lens[i % lens.length]}px;--dur:${(5.2 + (i % 3) * 0.9).toFixed(1)}s;--del:${(-i * 1.3).toFixed(1)}s">
+            <span class="strap" aria-hidden="true"><span>${esc(a.strap)}</span></span>
+            ${hookSVG("s" + i)}
+            <button class="idc-btn" data-idcard="${i}" aria-label="Open the ${esc(a.org)} card: ${esc(a.role)}">${idFront(a)}</button>
+          </div>`).join("")}
+        </div>
+        <button class="btn-line lead-lan" data-lanyards>swing them on the desk ↑</button>
+      </section>`;
+  }
+
+  // the focused card: the wall dims, the card comes forward large with everything on it
+  let idOpen = -1, idFrom = null;
+  function idFocusHTML(i) {
+    const a = C.activities[i], n = C.activities.length;
+    return `
+      <div class="idf-ghost" aria-hidden="true">${esc(a.role)}</div>
+      <div class="idf-stage">
+        <div class="idf-card">${idFront(a)}</div>
+        <div class="idf-info" style="--tone:${esc(a.tone)}">
+          <p class="idf-kick"><span>${pad2(i + 1)} / ${pad2(n)}</span> ${esc(a.kind)} · ${esc(a.idNo)}</p>
+          <h3 class="idf-role">${esc(a.role)}</h3>
+          <p class="idf-org">${esc(a.org)}</p>
+          <p class="idf-when">${esc(a.tenure)}</p>
+          <p class="idf-sum">${esc(a.summary)}</p>
+          <ul class="idf-pts">${a.points.map((p, k) => `<li style="--k:${k}">${esc(p)}</li>`).join("")}</ul>
+          <div class="idf-nav">
+            <button data-idf="back">← back to the wall</button>
+            <span>
+              <button data-idf="prev" aria-label="Previous card">‹</button>
+              <button data-idf="next" aria-label="Next card">›</button>
+            </span>
           </div>
         </div>
-      </section>`;
+      </div>
+      <p class="idf-hint">click anywhere to go back · esc</p>`;
+  }
+  const vt = fn => (document.startViewTransition && !reduced) ? document.startViewTransition(fn) : (fn(), null);
+  function sizeFocus() {
+    const f = $("#idFocus"); if (!f) return;
+    const wide = innerWidth > 760;
+    const z = wide ? Math.min(1.45, (innerHeight - 150) / 400, (innerWidth * 0.42) / 270) : Math.min(1, (innerHeight * 0.46) / 400, (innerWidth - 80) / 270);
+    f.style.setProperty("--fz", Math.max(0.55, z).toFixed(3));
+  }
+  function openIdCard(i) {
+    let f = $("#idFocus");
+    if (!f) { f = document.createElement("div"); f.id = "idFocus"; f.className = "idf"; f.setAttribute("role", "dialog"); f.setAttribute("aria-modal", "true"); f.hidden = true; document.body.append(f); wireFocus(f); }
+    const from = document.querySelector(`[data-idcard="${i}"] .idc`);
+    const prev = idOpen >= 0 ? f.querySelector(".idf-card .idc") : null;
+    if (from && idOpen < 0) from.style.viewTransitionName = "idcard";
+    if (prev) prev.style.viewTransitionName = "idcard";
+    vt(() => {
+      if (from) from.style.viewTransitionName = "";
+      f.innerHTML = idFocusHTML(i);
+      f.setAttribute("aria-label", `${C.activities[i].role}, ${C.activities[i].org}`);
+      f.querySelector(".idf-card .idc").style.viewTransitionName = "idcard";
+      f.hidden = false; f.classList.add("on");
+      scroller.style.overflowY = "hidden";
+      sizeFocus();
+    });
+    if (idOpen < 0) idFrom = document.activeElement;
+    idOpen = i;
+    setTimeout(() => f.querySelector('[data-idf="back"]')?.focus({ preventScroll: true }), 50);
+  }
+  function closeIdCard() {
+    const f = $("#idFocus"); if (!f || idOpen < 0) return;
+    const i = idOpen; idOpen = -1;
+    const to = document.querySelector(`[data-idcard="${i}"] .idc`);
+    const t = vt(() => {
+      f.querySelector(".idf-card .idc").style.viewTransitionName = "";
+      f.hidden = true; f.classList.remove("on"); f.innerHTML = "";
+      scroller.style.overflowY = "";
+      if (to) to.style.viewTransitionName = "idcard";
+    });
+    const done = () => { if (to) to.style.viewTransitionName = ""; };
+    t ? t.finished.finally(done) : done();
+    (document.querySelector(`[data-idcard="${i}"]`) || idFrom)?.focus({ preventScroll: true });
+  }
+  function wireFocus(f) {
+    f.addEventListener("click", e => {
+      const b = e.target.closest("[data-idf]"), n = C.activities.length;
+      if (b?.dataset.idf === "prev") return openIdCard((idOpen - 1 + n) % n);
+      if (b?.dataset.idf === "next") return openIdCard((idOpen + 1) % n);
+      closeIdCard();                                    // anywhere else, the back button included
+    });
+    addEventListener("keydown", e => {
+      if (idOpen < 0) return;
+      const n = C.activities.length;
+      if (e.key === "Escape") { e.preventDefault(); closeIdCard(); }
+      else if (e.key === "ArrowRight") openIdCard((idOpen + 1) % n);
+      else if (e.key === "ArrowLeft") openIdCard((idOpen - 1 + n) % n);
+    });
+    addEventListener("resize", sizeFocus);
   }
 
   function finaleHTML() {
@@ -911,6 +1002,8 @@
       const j = e.target.closest("[data-jump]");
       if (j) { e.preventDefault(); jumpTo(j.dataset.jump); }
       if (e.target.closest("[data-top]")) toTop();
+      const idc = e.target.closest("[data-idcard]");
+      if (idc) openIdCard(+idc.dataset.idcard);
       if (e.target.closest("[data-lanyards]")) { toTop(); setTimeout(() => openApp("activities"), reduced ? 0 : 900); }
     });
     // the email scrambles itself when you point at it
@@ -945,27 +1038,13 @@
   const pinned = () => matchMedia("(min-width: 901px) and (min-height: 600px)").matches;
   const clamp01 = v => Math.max(0, Math.min(1, v));
   let introK = null;
-  function sizeStages() {                               // the leadership section is as tall as its track is wide
-    const lead = $("#site-leadership"); if (!lead) return;
-    const track = lead.querySelector(".lead-track");
-    lead.style.height = pinned() ? `${innerHeight + Math.max(0, track.scrollWidth - innerWidth + 80)}px` : "";
+  function sizeStages() {                               // each card on the wall is zoomed to fit its column
+    const btn = document.querySelector(".idc-btn"); if (!btn) return;
+    const w = btn.parentElement.getBoundingClientRect().width;
+    $("#site-leadership").style.setProperty("--z", Math.min(0.9, w / 270).toFixed(3));
   }
   addEventListener("resize", () => { sizeStages(); introK = null; stageFX(); });
   const progressOf = sec => clamp01((scroller.scrollTop - sec.offsetTop - $("#site").offsetTop) / Math.max(1, sec.offsetHeight - innerHeight));
-  // the cards hang from a rail: moving the rail swings them, then they settle like the lanyards on the desk
-  let leadX = null, sway = 0, swayV = 0, swayRAF = null, swayT = 0;
-  function swayKick(dx) {
-    swayV += Math.max(-3, Math.min(3, -dx * 0.05));
-    if (!swayRAF) { swayT = 0; swayRAF = requestAnimationFrame(swayStep); }
-  }
-  function swayStep(now) {
-    const dt = Math.min(48, now - (swayT || now - 16.67)) / 16.67; swayT = now;
-    swayV += -0.06 * sway * dt; swayV *= Math.pow(0.9, dt); sway += swayV * dt;
-    sway = Math.max(-14, Math.min(14, sway));
-    document.querySelectorAll(".hang").forEach((h, i) => h.style.rotate = `${(sway * (0.8 + (i % 3) * 0.15)).toFixed(2)}deg`);
-    if (Math.abs(sway) > 0.02 || Math.abs(swayV) > 0.02) swayRAF = requestAnimationFrame(swayStep);
-    else { swayRAF = null; swayT = 0; }
-  }
   function stageFX() {
     if (!siteBuilt) return;
     const pin = pinned();
@@ -987,18 +1066,6 @@
       // the veil turns dark while the case file sits under the nav
       const r = intro.getBoundingClientRect();
       $("#navVeil").classList.toggle("dark", r.top <= 0 && r.bottom > 112);
-    }
-    // leadership: vertical scroll becomes sideways travel
-    const lead = $("#site-leadership");
-    if (lead) {
-      const track = lead.querySelector(".lead-track");
-      if (pin) {
-        const dist = Math.max(0, track.scrollWidth - innerWidth + 80);
-        track.style.transform = `translate3d(${(-progressOf(lead) * dist).toFixed(1)}px, 0, 0)`;
-        const x = -progressOf(lead) * dist;
-        if (!reduced && leadX !== null) swayKick(x - leadX);
-        leadX = x;
-      } else track.style.transform = "";
     }
   }
 
