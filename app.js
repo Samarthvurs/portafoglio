@@ -733,48 +733,6 @@
     else { root.classList.add("theming"); apply(); setTimeout(() => root.classList.remove("theming"), 600); }
   }
 
-  /* ---------------- cursor: a gliding ink arrow ---------------- */
-  (function initCursor() {
-    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
-    const root = document.documentElement, arrow = $("#cursor");
-    root.classList.add("custom-cursor");
-    const HOVER = "a, button, .icon, .win-bar, .card-wrap, .note, [role=button], label.term-line";
-    const TEXT = ".term, input, textarea";
-    // the arrow glides after the mouse and leans a little into fast sideways moves
-    let mx = -100, my = -100, x = -100, y = -100, tilt = 0, raf = null, last = 0;
-    function glide(now) {
-      const dt = Math.min(48, now - (last || now - 16.67)); last = now;
-      const k = reduced ? 1 : 1 - Math.pow(1 - 0.38, dt / 16.67);
-      const px = x;
-      x += (mx - x) * k; y += (my - y) * k;
-      const want = Math.max(-14, Math.min(14, (x - px) * 0.9));
-      tilt += (want - tilt) * (1 - Math.pow(1 - 0.18, dt / 16.67));
-      arrow.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${tilt.toFixed(2)}deg)`;
-      if (Math.abs(mx - x) + Math.abs(my - y) > 0.1 || Math.abs(tilt) > 0.05) raf = requestAnimationFrame(glide);
-      else { raf = null; last = 0; }
-    }
-    function update(t) {
-      const text = !!t?.closest(TEXT);
-      arrow.classList.toggle("text", text);
-      arrow.classList.toggle("hover", !text && !!t?.closest(HOVER));
-    }
-    addEventListener("pointermove", e => {
-      if (e.pointerType !== "mouse") return;
-      mx = e.clientX; my = e.clientY;
-      if (x < -50) { x = mx; y = my; }
-      arrow.classList.add("on");
-      if (!raf) raf = requestAnimationFrame(glide);
-      update(e.target instanceof Element ? e.target : null);
-    }, { passive: true });
-    addEventListener("pointerdown", () => arrow.classList.add("down"));
-    addEventListener("pointerup", () => arrow.classList.remove("down"));
-    root.addEventListener("mouseleave", () => arrow.classList.remove("on"));
-    let sTick = false;                                   // content moving under a still pointer: re-read what's there
-    addEventListener("scroll", () => {
-      if (sTick || mx < 0) return; sTick = true;
-      requestAnimationFrame(() => { sTick = false; update(document.elementFromPoint(mx, my)); });
-    }, { capture: true, passive: true });
-  })();
 
   /* ---------------- text motion: words rise out of a mask, letters lift, kickers decode ---------------- */
   function splitText(el, mode) {                    // mode: "w" words, "ch" letters; keeps <em>/<br>

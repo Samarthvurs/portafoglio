@@ -538,23 +538,9 @@ html.theming, html.theming * { transition: background-color .5s, color .5s, bord
   font: inherit; color: #FFFFE3; caret-color: #FFFFE3;
 }
 
-/* ============ pointer: a small ink arrow that glides ============ */
-.cursor {
-  position: fixed; left: 0; top: 0; z-index: 100000; pointer-events: none;
-  width: 22px; height: 22px; margin: -3px 0 0 -3px; overflow: visible; opacity: 0;
-  transform-origin: 3px 3px;
-}
-.cursor path {
-  fill: var(--fg); stroke: var(--bg); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke;
-  transform-origin: 3px 3px; transition: fill .2s, scale .25s var(--ease);
-  filter: drop-shadow(1px 2px 1.5px rgba(30,30,30,.22));
-}
-.cursor.on { opacity: 1; transition: opacity .2s; }
-.cursor.hover path { fill: var(--accent); scale: 1.15; }
-.cursor.down path { scale: .82; }
-.cursor.text { opacity: 0; }
-html.custom-cursor .term, html.custom-cursor .term *, html.custom-cursor input, html.custom-cursor textarea { cursor: text !important; }
-html.custom-cursor, html.custom-cursor * { cursor: none !important; }
+/* ============ pointer: Samarth's own arrow (tip at 3,9), everywhere but text fields ============ */
+html, html * { cursor: url("assets/cursor/pointer.cur"), url("assets/cursor/pointer.png") 3 9, auto !important; }
+.term, .term *, input, textarea { cursor: text !important; }
 
 
 /* ============ the website below the desk ============ */
