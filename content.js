@@ -9,7 +9,7 @@ window.PORTFOLIO = {
   firstName: "Samarth",
   initials: "S",
   tagline: "Computer science (cybersecurity) student who builds with data, cloud and the web.",
-  avatar: "assets/me.webp", // illustrated portrait used in the terminal banner
+  avatar: "assets/me.webp?v=2", // illustrated portrait used in the terminal banner
   photo: "", // optional: path to a square photo, e.g. "assets/me.jpg"
 
   /* The first thing on the website: a "case file" that plays out as you scroll.

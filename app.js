@@ -869,7 +869,7 @@
             <p class="in-hi">${esc(I.hello)}</p>
             <h1 class="in-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
           </div>
-          ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="307" height="360"></figure>` : ""}
+          ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="768" height="900"></figure>` : ""}
           <p class="in-file">${esc(I.file)}</p>
           ${I.stanzas.map((lines, k) => `
             <div class="in-st" data-k="${k}" data-side="${k % 2 ? "right" : "left"}">
