@@ -271,7 +271,7 @@
     focus(id);
   }
 
-  const DETAIL = { about: "site-about", projects: "site-work", articles: "site-writing", contact: "site-contact", resume: "site-resume" };
+  const DETAIL = { about: "site-top", projects: "site-work", articles: "site-writing", contact: "site-contact", resume: "site-resume" };
   function createWindow(id) {
     const a = APPS[id];
     const el = document.createElement("section");
@@ -832,8 +832,8 @@
   /* ---------------- one page: desktop on top, website below; the taskbar rides up between them ---------------- */
   let siteBuilt = false, inSite = false;
   const scroller = $("#scroller"), TB = $("#taskbar");
-  const SECTIONS = ["about", "work", "leadership", "resume", "writing", "contact"];
-  const SECTION_FOR = { projects: "site-work", articles: "site-writing", about: "site-about", contact: "site-contact" };
+  const SECTIONS = ["top", "work", "leadership", "resume", "writing", "contact"];   // "top" is the intro, which is the about
+  const SECTION_FOR = { projects: "site-work", articles: "site-writing", about: "site-top", contact: "site-contact" };
 
   const pad2 = n => String(n).padStart(2, "0");
   function badgeHTML(a) {
@@ -861,6 +861,7 @@
           <div class="in-hello">
             <p class="in-hi">${esc(I.hello)}</p>
             <h1 class="in-name">${esc(first)}<br><em>${esc(rest.join(" "))}</em></h1>
+            <p class="in-about">${esc(C.about.line).replace(/\*([^*]+)\*/g, "<b>$1</b>")}</p>
           </div>
           ${C.avatar ? `<figure class="in-fig" aria-hidden="true"><img class="in-pic" src="${esc(C.avatar)}" alt="" width="768" height="900"></figure>` : ""}
           <p class="in-file">${esc(I.file)}</p>
@@ -963,7 +964,6 @@
     if (siteBuilt) return; siteBuilt = true;
     $("#siteIntro").innerHTML = introHTML();                // full-bleed, outside the reading column
     $("#siteBody").innerHTML = `
-      <section class="site-sec" id="site-about">${RENDER.about()}</section>
       ${workHTML()}
       ${leadHTML()}
       <section class="site-sec" id="site-resume"><h2 class="display site-only">The short <em>version.</em></h2>${RENDER.resume()}</section>
