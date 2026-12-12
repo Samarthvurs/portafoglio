@@ -968,8 +968,8 @@
 
   function buildSite() {
     if (siteBuilt) return; siteBuilt = true;
+    $("#siteIntro").innerHTML = introHTML();                // full-bleed, outside the reading column
     $("#siteBody").innerHTML = `
-      ${introHTML()}
       <section class="site-sec" id="site-about">${RENDER.about()}</section>
       ${workHTML()}
       ${leadHTML()}
@@ -995,7 +995,7 @@
     $("#siteBody").querySelectorAll(".wp-title").forEach(h => splitText(h, "t"));   // own mode: the stage drives it, not section reveals
     sizeStages();
     // text + item choreography, played once as each part scrolls in
-    splitText($("#siteBody .in-name"), "ch");
+    splitText($("#siteIntro .in-name"), "ch");
     $("#siteBody").querySelectorAll(".site-sec .display").forEach(h => splitText(h, "w"));
     const opts = { root: scroller, threshold: 0, rootMargin: "0px 0px -10% 0px" };
     const io = new IntersectionObserver(entries => entries.forEach(en => {
@@ -1124,6 +1124,7 @@
     const h = TB.offsetHeight || 50;
     const base = innerHeight - 14 - h;
     const y = Math.max(14, base - scroller.scrollTop);
+    TB.classList.toggle("scrolled", scroller.scrollTop > 4);
     TB.style.top = `${y}px`; TB.style.bottom = "auto";
     const nowSite = y <= 14.5 && scroller.scrollTop > 0;
     if (nowSite !== inSite) {

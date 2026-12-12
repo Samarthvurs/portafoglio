@@ -132,6 +132,7 @@ a { color: inherit; }
 .scroller {
   position: fixed; inset: 0; overflow-y: auto; overflow-x: hidden;
   outline: none; scrollbar-width: thin; scrollbar-color: var(--mist) transparent;
+  background: #141414;
 }
 .desktop { position: relative; height: 100vh; height: 100svh; overflow: clip; background: var(--bg); }
 .desktop.in .icon { animation: fadein .7s var(--ease) both; }
@@ -666,7 +667,7 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
 @media (max-width: 760px) { .fx-main { grid-template-columns: 1fr; } .fx-side { display: none; } }
 
 /* ============ intro: a case file, played one side at a time ============ */
-.intro { height: 600vh; position: relative; width: 100vw; margin-left: calc(50% - 50vw); background: #141414; color: #FFFFE3; --fw: min(30vw, 380px); }
+.intro { height: 600vh; position: relative; box-shadow: 0 -3px 0 #141414; /* covers the sub-pixel seam with the page above */ background: #141414; color: #FFFFE3; --fw: min(30vw, 380px); }
 .in-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .in-pin::before { /* faint dot screen, like a print */
   content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
@@ -994,7 +995,7 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
 @keyframes tip-left { 0% { opacity: 0; transform: translateY(6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes tip { 0% { opacity: 0; transform: translate(-50%, 6px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
 .tb-mark { position: relative; }
-.tb-mark.used .tb-tip, .taskbar.on-site .tb-tip { display: none; }
+.tb-mark.used .tb-tip, .taskbar.on-site .tb-tip, .taskbar.scrolled .tb-tip { display: none; }
 
 /* ============ small screens ============ */
 @media (max-width: 760px) {
