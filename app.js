@@ -399,27 +399,20 @@
 
   /* ---------------- window contents ---------------- */
   const RENDER = {
-    about() {
+    about() {                                         // just a hello and one line, drawn in
       const A = C.about;
-      const portrait = C.photo ? `style="background-image:url(${esc(C.photo)})"` : "";
+      const line = esc(A.line).replace(/\*([^*]+)\*/g, '<mark class="hi-mark">$1</mark>');
+      const [num, ...unit] = (A.stamp || "").split(" ");
       return `
-        <div class="about-grid">
-          <div class="portrait" ${portrait}></div>
-          <div>
-            <p class="kicker">about me</p>
-            <h2 class="display">${esc(A.intro)}</h2>
-            ${A.paragraphs.map(p => `<p class="prose">${esc(p)}</p>`).join("")}
-          </div>
-        </div>
-        <div class="rule"></div>
-        <p class="sub">right now</p>
-        <ul class="now-list">${A.now.map(n => `<li>${esc(n)}</li>`).join("")}</ul>
-        <div class="rule"></div>
-        <p class="sub">toolkit</p>
-        <div class="chips">${A.toolkit.map(t => `<span class="chip">${esc(t)}</span>`).join("")}</div>
-        <div class="rule"></div>
-        <p class="sub">education</p>
-        <p class="prose">${esc(A.education)}</p>`;
+        <div class="hi">
+          <p class="kicker">about me</p>
+          <h2 class="hi-big">
+            <span class="hi-hello">${esc(A.hello)}</span>
+            <em class="hi-name">${esc(A.name)}<svg class="hi-scribble" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M4 20 C 60 8, 120 26, 180 14 S 270 10, 296 18" pathLength="1"/></svg></em><span class="hi-dot">.</span>
+          </h2>
+          <p class="hi-line">${line}</p>
+          ${A.stamp ? `<span class="hi-stamp" aria-label="${esc(A.stamp)}"><b>${esc(num)}</b><i>${esc(unit.join(" "))}</i></span>` : ""}
+        </div>`;
     },
     projects() {                                      // a little file explorer rooted at samarth/; wireExplorer fills it in
       return `<div class="fx" data-fx>

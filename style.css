@@ -723,6 +723,53 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
   transition: clip-path .9s cubic-bezier(.7, 0, .2, 1) calc(.1s + var(--j) * 160ms), opacity .2s linear calc(.1s + var(--j) * 160ms), filter .9s var(--ease) calc(.25s + var(--j) * 160ms);
 }
 
+/* ============ about: hi, a name underlined by hand, one highlighted line, a stamp ============ */
+.hi { position: relative; padding-right: 130px; }
+.hi-big { font-family: var(--serif); font-weight: 400; font-size: clamp(52px, 8vw, 120px); line-height: .95; letter-spacing: -.015em; margin: 10px 0 30px; }
+.win .hi-big { font-size: clamp(46px, 7vw, 76px); }
+.hi-hello { display: block; font-size: .42em; font-style: italic; color: var(--text-3); margin-bottom: .1em; }
+.hi-name { position: relative; display: inline-block; color: var(--accent); }
+.hi-scribble { position: absolute; left: -2%; bottom: -.12em; width: 104%; height: .26em; overflow: visible; }
+.hi-scribble path { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; vector-effect: non-scaling-stroke; }
+.hi-line { font-family: var(--serif); font-size: clamp(22px, 2.6vw, 34px); line-height: 1.35; color: var(--fg); max-width: 30ch; text-wrap: pretty; }
+.hi-mark {
+  color: inherit; padding: 0 .08em; margin: 0 -.04em; border-radius: 3px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 28%, transparent), color-mix(in srgb, var(--accent) 28%, transparent)) 0 85% / 0% 42% no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.hi-stamp {
+  position: absolute; right: 0; top: 30px; width: 112px; height: 112px; border-radius: 50%;
+  display: grid; place-content: center; text-align: center; gap: 2px;
+  border: 1.5px solid var(--accent); color: var(--accent); rotate: -12deg;
+  box-shadow: inset 0 0 0 5px var(--bg), inset 0 0 0 6.5px var(--accent);
+}
+.hi-stamp b { font-family: var(--serif); font-weight: 400; font-size: 44px; line-height: .9; }
+.hi-stamp i { font-family: var(--mono); font-style: normal; font-size: 11px; letter-spacing: .3em; text-transform: uppercase; }
+/* hidden until it plays: in a window it plays on open, on the website when scrolled to */
+.site .hi > *, .win .hi > * { opacity: 0; }
+.win .hi > *, .site .seen .hi > * { animation: hiUp .8s var(--ease) both; }
+.win .hi .hi-big, .site .seen .hi .hi-big { animation-delay: .1s; }
+.win .hi .hi-line, .site .seen .hi .hi-line { animation-delay: .45s; }
+.win .hi .hi-scribble path, .site .seen .hi .hi-scribble path { animation: draw .9s cubic-bezier(.6, 0, .25, 1) .75s forwards; }
+.win .hi .hi-mark, .site .seen .hi .hi-mark { animation: mark .8s var(--ease) 1.05s forwards; }
+.win .hi .hi-mark + .hi-mark, .site .seen .hi .hi-mark + .hi-mark { animation-delay: 1.35s; }
+.win .hi .hi-stamp, .site .seen .hi .hi-stamp { animation: stamp .55s cubic-bezier(.3, 1.6, .5, 1) 1.6s both; }
+@keyframes hiUp { from { opacity: 0; translate: 0 24px; } to { opacity: 1; translate: none; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes mark { to { background-size: 100% 42%; } }
+@keyframes stamp { from { opacity: 0; scale: 2.2; rotate: -30deg; } to { opacity: 1; scale: 1; rotate: -12deg; } }
+#site-about { padding-bottom: 80px !important; }
+@media (max-width: 760px) {
+  .hi { padding-right: 0; padding-top: 10px; }
+  .hi-stamp { width: 86px; height: 86px; top: -8px; }
+  .hi-stamp b { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site .hi > *, .win .hi > * { opacity: 1 !important; }
+  .hi-scribble path { stroke-dashoffset: 0 !important; }
+  .hi-mark { background-size: 100% 42% !important; }
+}
+
 /* ============ documents opened from files ============ */
 .doc .display { font-size: clamp(36px, 4.4vw, 50px); }
 .doc-lede { font-family: var(--serif); font-style: italic; font-size: 22px; line-height: 1.35; color: var(--text-2); margin: -6px 0 6px; max-width: 36ch; }

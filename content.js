@@ -26,13 +26,18 @@ window.PORTFOLIO = {
   },
 
   about: {
-    intro: "Trained to break systems. Wired to build them.",
+    // the about section: a hello and one line. *stars* mark the highlighted phrases.
+    hello: "Hi, I'm",
+    name: "Samarth",
+    line: "I'm a *B.Tech Computer Science and Engineering (Cybersecurity)* student at *Manipal Institute of Technology, Bengaluru.*",
+    stamp: "6th sem",
+    intro: "Hi, I'm Samarth.",
     paragraphs: [
       "I'm a B.Tech Computer Science and Engineering (Cybersecurity) student at Manipal Institute of Technology, Bengaluru. I like owning the whole thing — the data, the model, the API and the screen someone actually uses.",
       "Recently that's meant an AI study assistant on Azure and a machine-learning platform that predicts EV battery health. Outside of code I like running things: events, clubs, and the people who make them work."
     ],
     now: [
-      "Studying — B.Tech CSE (Cybersecurity), 5th semester",
+      "Studying — B.Tech CSE (Cybersecurity), 6th semester",
       "Leading — as Vice Chair of the Office of Alumni Relations",
       "Supporting — peers on campus with the Peer Support Club"
     ],
