@@ -13,33 +13,24 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- paper grain over everything -->
-  <div class="grain" aria-hidden="true"></div>
+  <!-- paper grain over everything (inline SVG so it stays sharp at any zoom) -->
+  <svg class="grain" aria-hidden="true">
+    <filter id="grainNoise"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .29  0 0 0 0 .29  0 0 0 0 .29  0 0 0 .55 0"/></filter>
+    <rect width="100%" height="100%" filter="url(#grainNoise)"/>
+  </svg>
 
-  <!-- 1. greeting -->
+  <!-- 1. greeting, then an automatic sign-in -->
   <section id="boot" class="boot" aria-label="Greeting">
     <div class="boot-word" id="bootWord"></div>
-    <div class="boot-lang" id="bootLang"></div>
-    <div class="boot-progress"><span id="bootBar"></span></div>
+    <div class="boot-login" id="bootLogin" aria-hidden="true">
+      <div class="bl-avatar">
+        <svg class="bl-ring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="57"/></svg>
+        <span id="blInitial"></span>
+      </div>
+      <div class="bl-name" id="blName"></div>
+      <div class="bl-status" id="blStatus">signing in</div>
+    </div>
     <button class="boot-skip" id="bootSkip">skip ⟶</button>
-  </section>
-
-  <!-- 2. login -->
-  <section id="login" class="login" aria-label="Login" hidden>
-    <div class="wash wash-a"></div><div class="wash wash-b"></div>
-    <div class="login-clock">
-      <div class="login-time" id="loginTime">00:00</div>
-      <div class="login-date" id="loginDate"></div>
-    </div>
-    <div class="login-card">
-      <div class="avatar" id="loginAvatar"></div>
-      <h1 class="login-name" id="loginName"></h1>
-      <button class="login-field" id="loginBtn" aria-label="Enter the desktop">
-        <span class="login-dots" id="loginDots"><span class="caret"></span><em>press enter</em></span>
-        <span class="login-go">⟶</span>
-      </button>
-      <p class="login-hint" id="loginHint">guest session · no password needed</p>
-    </div>
   </section>
 
   <!-- 3. desktop -->

@@ -9,89 +9,61 @@
   function tick() {
     const d = new Date();
     const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
-    const date = d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-    $("#loginTime").textContent = time;
-    $("#loginDate").textContent = date;
     $("#tbClock").textContent = `${time} · ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).toLowerCase()}`;
   }
   tick(); setInterval(tick, 10000);
 
-  /* ---------------- 1. greeting ---------------- */
+  /* ---------------- 1. greeting, then automatic sign-in ---------------- */
   const greetings = [
-    { t: "Hello", lang: "english", cls: "en" },
-    { t: "ನಮಸ್ಕಾರ", lang: "ಕನ್ನಡ · kannada", cls: "kn" },
-    { t: "नमस्ते", lang: "हिन्दी · hindi", cls: "hi" },
-    { t: "నమస్కారం", lang: "తెలుగు · telugu", cls: "te" }
+    { t: "Hello", cls: "en" },
+    { t: "ನಮಸ್ಕಾರ", cls: "kn" },
+    { t: "नमस्ते", cls: "hi" },
+    { t: "నమస్కారం", cls: "te" }
   ];
-  const STEP = reduced ? 700 : 1150;
-  let bootTimer, bootDone = false;
+  const STEP = reduced ? 600 : 1000;
+  const timers = [];
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  let entered = false;
 
   function showGreeting(i) {
-    if (bootDone) return;
-    if (i >= greetings.length) return finishBoot();
+    if (entered) return;
+    if (i >= greetings.length) return signIn();
     const g = greetings[i];
     $("#bootWord").innerHTML = `<span class="${g.cls}">${g.t}</span>`;
-    $("#bootLang").innerHTML = `<span>${g.lang}</span>`;
-    $("#bootBar").style.width = `${((i + 1) / greetings.length) * 100}%`;
-    bootTimer = setTimeout(() => showGreeting(i + 1), STEP);
+    later(() => showGreeting(i + 1), STEP);
   }
-  function finishBoot() {
-    if (bootDone) return;
-    bootDone = true;
-    clearTimeout(bootTimer);
-    showLogin();
-    const boot = $("#boot");
-    boot.classList.add("out");
-    setTimeout(() => boot.remove(), 1000);
-  }
-  $("#boot").addEventListener("click", finishBoot);
 
-  // wait for the Indic fonts so the first glyphs don't flash in a fallback face
-  const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
-  fontsReady.then(() => setTimeout(() => showGreeting(0), 250));
-
-  /* ---------------- 2. login ---------------- */
-  let loggingIn = false;
-  function showLogin() {
-    const login = $("#login");
-    login.hidden = false;
-    $("#loginName").textContent = C.name;
-    const av = $("#loginAvatar");
-    if (C.photo) { av.style.backgroundImage = `url(${C.photo})`; av.textContent = ""; }
-    else av.textContent = C.initials;
-    setTimeout(() => $("#loginBtn").focus({ preventScroll: true }), 600);
+  function signIn() {
+    $("#bootWord").classList.add("gone");
+    $("#blName").textContent = C.name;
+    const init = $("#blInitial"), av = init.parentElement;
+    if (C.photo) av.style.backgroundImage = `url(${C.photo})`; else init.textContent = C.initials;
+    later(() => $("#bootLogin").classList.add("show"), 250);
+    later(() => { const st = $("#blStatus"); st.textContent = `welcome, ${C.firstName.toLowerCase()}`; st.classList.add("done"); }, 1900);
+    later(enterDesktop, 2500);
   }
-  function doLogin() {
-    if (loggingIn) return;
-    loggingIn = true;
-    const dots = $("#loginDots");
-    dots.innerHTML = "";
-    let n = 0;
-    const type = setInterval(() => {
-      dots.insertAdjacentHTML("beforeend", "<i></i>");
-      if (++n === 6) {
-        clearInterval(type);
-        $("#loginHint").textContent = `welcome back, ${C.firstName.toLowerCase()}`;
-        setTimeout(enterDesktop, 450);
-      }
-    }, reduced ? 10 : 85);
-  }
-  $("#loginBtn").addEventListener("click", doLogin);
-  $("#login").addEventListener("click", e => { if (!e.target.closest(".login-field")) doLogin(); });
-  document.addEventListener("keydown", e => {
-    if (!bootDone && (e.key === "Enter" || e.key === " " || e.key === "Escape")) { e.preventDefault(); finishBoot(); return; }
-    if (bootDone && !$("#login").hidden && !loggingIn && e.key === "Enter") { e.preventDefault(); doLogin(); }
-  });
 
   function enterDesktop() {
-    const login = $("#login");
-    login.classList.add("out");
+    if (entered) return;
+    entered = true;
+    timers.forEach(clearTimeout);
     buildDesktop();
     $("#desktop").hidden = false;
     $("#taskbar").hidden = false;
     requestAnimationFrame(() => $("#desktop").classList.add("in"));
-    setTimeout(() => login.remove(), 900);
+    const boot = $("#boot");
+    boot.classList.add("out");
+    setTimeout(() => boot.remove(), 1100);
   }
+
+  $("#boot").addEventListener("click", enterDesktop);
+  document.addEventListener("keydown", e => {
+    if (!entered && ["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); enterDesktop(); }
+  });
+
+  // wait for the Indic fonts so the first glyphs don't flash in a fallback face
+  const fontsReady = document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+  fontsReady.then(() => later(() => showGreeting(0), 200));
 
   /* ---------------- 3. desktop ---------------- */
   const ICONS = {
