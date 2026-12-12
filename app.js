@@ -89,7 +89,7 @@
     const boot = $("#boot");
     boot.classList.add("out");
     setTimeout(() => boot.remove(), 1100);
-    if (location.hash === "#portfolio") lockDesk();
+    placeTaskbar();
   }
 
   $("#boot").addEventListener("click", enterDesktop);
@@ -131,7 +131,6 @@
     if (built) return; built = true;
     $("#watermark").textContent = C.firstName;
     $("#deskOwner").textContent = `${C.firstName.toLowerCase()}'s desk`;
-    $("#tbMark").textContent = C.initials;
 
     // icons
     const wrap = $("#icons");
@@ -159,7 +158,7 @@
       b.addEventListener("click", () => taskbarClick(id));
       tb.appendChild(b);
     });
-    $("#tbMark").addEventListener("click", showDesktop);
+    $("#tbMark").addEventListener("click", () => (inSite ? toTop() : showDesktop()));
     $("#tbTheme").addEventListener("click", e => setTheme(isDark() ? "light" : "dark", e.currentTarget));
     syncThemeButton();
 
@@ -245,6 +244,7 @@
   }
 
   function taskbarClick(id) {
+    if (inSite) return jumpTo(SECTION_FOR[id]);              // on the website the taskbar is its nav
     const w = wins[id];
     if (!w) return openApp(id);
     if (w.min) return restore(id);
@@ -371,7 +371,7 @@
   }
 
   document.addEventListener("keydown", e => {
-    if (e.key !== "Escape" || siteOpen) return;
+    if (e.key !== "Escape" || inSite) return;
     if (!$("#idwall").hidden) return closeIDWall();
     if (focusedId) close(focusedId);
   });
@@ -574,7 +574,7 @@
       history: ["what you've typed", () => history.forEach((h, i) => print(`${String(i + 1).padStart(3)}  ${esc(h)}`))],
       clear: ["clean the screen", () => { out.innerHTML = ""; }],
       exit: ["close the terminal", () => close("terminal")],
-      lock: ["switch to the scrolling page", () => { print("locking the desk…", "t-dim"); setTimeout(lockDesk, 300); }],
+      site: ["scroll down to the website", () => { print("unlocking… scrolling down.", "t-dim"); setTimeout(goToSite, 300); }],
       // hidden ones
       namaste: [null, () => CMDS.hello[1]()],
       sudo: [null, () => print("nice try. this desk runs on trust, not root.", "t-dim")],
@@ -676,7 +676,7 @@
       const text = !!t?.closest(TEXT);
       dot.classList.toggle("text", text);
       dot.classList.toggle("hover", !text && !!t?.closest(HOVER));
-      if (reduced || $("#desktop").hidden) return;
+      if (reduced || $("#desktop").hidden || $("#scroller").scrollTop > 0) return;
       if (!pts.length) rgb = getComputedStyle(root).getPropertyValue("--trail").trim() || rgb;
       pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
       if (!raf) raf = requestAnimationFrame(draw);
@@ -686,12 +686,11 @@
     document.documentElement.addEventListener("mouseleave", () => dot.classList.remove("on"));
   })();
 
-  /* ---------------- lock: the desk becomes a normal scrolling page ---------------- */
-  let siteBuilt = false, siteOpen = false;
-  const SECTIONS = [
-    ["about", "about"], ["work", "work"], ["leadership", "leadership"],
-    ["resume", "résumé"], ["writing", "writing"], ["contact", "contact"]
-  ];
+  /* ---------------- one page: desktop on top, website below; the taskbar rides up between them ---------------- */
+  let siteBuilt = false, locked = true, inSite = false, pendingLock = false;
+  const scroller = $("#scroller"), TB = $("#taskbar");
+  const SECTIONS = ["about", "work", "leadership", "resume", "writing", "contact"];
+  const SECTION_FOR = { projects: "site-work", articles: "site-writing", about: "site-about", contact: "site-contact" };
 
   function leadershipHTML() {
     return `
@@ -717,8 +716,6 @@
     if (siteBuilt) return; siteBuilt = true;
     const [first, ...rest] = C.name.split(" ");
     const email = C.contact.channels.find(c => c.label === "email");
-    $(".site-mark").textContent = C.name.toLowerCase();
-    $("#siteNav").innerHTML = SECTIONS.map(([id, label]) => `<a href="#site-${id}" data-jump="site-${id}">${label}</a>`).join("");
     const content = {
       about: RENDER.about(), work: RENDER.projects(), leadership: leadershipHTML(),
       resume: `<h2 class="display site-only">The short <em>version.</em></h2>${RENDER.resume()}`,
@@ -738,68 +735,92 @@
         </div>
         ${C.avatar ? `<img class="hero-pic" src="${esc(C.avatar)}" alt="Illustrated portrait of ${esc(C.firstName)}" width="307" height="360">` : ""}
       </section>
-      ${SECTIONS.map(([id]) => `<section class="site-sec" id="site-${id}">${content[id]}</section>`).join("")}
+      ${SECTIONS.map(id => `<section class="site-sec" id="site-${id}">${content[id]}</section>`).join("")}
       <footer class="site-foot">
         <span>${esc(C.name)} · ${new Date().getFullYear()}</span>
-        <span class="foot-note">this site is also a tiny desktop — <button class="btn-line" data-unlock>unlock it ↗</button></span>
+        <span class="foot-note">this site is also a tiny desktop — <button class="btn-line" data-top>back up ↑</button></span>
       </footer>`;
     wireContent("projects", $("#siteBody"));
 
-    const site = $("#site");
-    site.addEventListener("click", e => {
+    $("#site").addEventListener("click", e => {
       const j = e.target.closest("[data-jump]");
-      if (j) { e.preventDefault(); $("#" + j.dataset.jump)?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); }
-      if (e.target.closest("[data-unlock]")) unlockDesk();
+      if (j) { e.preventDefault(); jumpTo(j.dataset.jump); }
+      if (e.target.closest("[data-top]")) toTop();
     });
-
-    // sections ink in as they scroll into view; the nav marks where you are
-    const links = new Map([...$("#siteNav").children].map(a => [a.dataset.jump, a]));
     const io = new IntersectionObserver(entries => entries.forEach(en => {
       if (en.isIntersecting) { en.target.classList.add("seen"); io.unobserve(en.target); }
-    }), { root: site, threshold: 0.08 });
-    const secs = [...site.querySelectorAll(".site-sec")];
-    secs.forEach(sec => io.observe(sec));
-    let ticking = false;
-    const markActive = () => {                                   // the last section whose top has passed 40% of the screen
-      ticking = false;
-      const line = site.clientHeight * 0.4;
-      let cur = null;
-      secs.forEach(sec => { if (sec.getBoundingClientRect().top < line) cur = sec.id; });
-      links.forEach((a, id) => a.classList.toggle("on", id === cur));
-    };
-    site.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(markActive); } }, { passive: true });
+    }), { root: scroller, threshold: 0.08 });
+    $("#site").querySelectorAll(".site-sec").forEach(sec => io.observe(sec));
   }
 
-  function lockDesk() {
-    if (siteOpen) return;
-    siteOpen = true;
-    buildSite();
-    const t = $("#lockToggle");
-    t.classList.remove("open");                                  // the shackle snaps shut…
-    setTimeout(() => {                                           // …then the page slides up over the desk
-      const site = $("#site");
-      site.hidden = false;
-      site.scrollTop = 0;
-      requestAnimationFrame(() => requestAnimationFrame(() => site.classList.add("in")));
-      $("#unlockToggle").classList.remove("open");
-      setTimeout(() => site.focus({ preventScroll: true }), 300);
-      history.replaceState(null, "", "#portfolio");
-    }, reduced ? 0 : 260);
+  const smooth = () => (reduced ? "auto" : "smooth");
+  function jumpTo(id) {
+    const el = $("#" + id); if (!el) return;
+    const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 80;   // leave room for the taskbar
+    scroller.scrollTo({ top, behavior: smooth() });
   }
+  function toTop() { scroller.scrollTo({ top: 0, behavior: smooth() }); }
 
-  function unlockDesk() {
-    if (!siteOpen) return;
-    const site = $("#site");
-    $("#unlockToggle").classList.add("open");
-    setTimeout(() => {
-      site.classList.remove("in");
-      setTimeout(() => { site.hidden = true; siteOpen = false; $("#lockToggle").classList.add("open"); }, reduced ? 0 : 760);
-      history.replaceState(null, "", location.pathname + location.search);
-    }, reduced ? 0 : 220);
+  // the taskbar sits at the bottom of the desk and scrolls up with it, then sticks to the top of the website
+  function placeTaskbar() {
+    const h = TB.offsetHeight || 50;
+    const base = innerHeight - 14 - h;
+    const y = Math.max(14, base - scroller.scrollTop);
+    TB.style.top = `${y}px`; TB.style.bottom = "auto";
+    const nowSite = y <= 14.5 && scroller.scrollTop > 0;
+    if (nowSite !== inSite) {
+      inSite = nowSite;
+      TB.classList.toggle("on-site", inSite);
+      const m = $("#tbMark");
+      m.title = inSite ? "Back to the desktop" : "Show desktop";
+      m.setAttribute("aria-label", m.title);
+    }
+    if (inSite) markActive(); else document.querySelectorAll(".tb-app.on").forEach(b => b.classList.remove("on"));
   }
+  function markActive() {                                       // light up the taskbar item for the section you're reading
+    const line = innerHeight * 0.4;
+    let cur = null;
+    SECTIONS.forEach(id => { const el = $("#site-" + id); if (el && el.getBoundingClientRect().top < line) cur = "site-" + id; });
+    document.querySelectorAll(".tb-app").forEach(b => b.classList.toggle("on", SECTION_FOR[b.dataset.app] === cur));
+  }
+  let tbTick = false;
+  scroller.addEventListener("scroll", () => {
+    if (pendingLock && scroller.scrollTop <= 1) finishLock();
+    if (!tbTick) { tbTick = true; requestAnimationFrame(() => { tbTick = false; placeTaskbar(); }); }
+  }, { passive: true });
+  addEventListener("resize", placeTaskbar);
 
-  $("#lockToggle").addEventListener("click", lockDesk);
-  $("#unlockToggle").addEventListener("click", unlockDesk);
+  function setLocked(v) {
+    const btn = $("#tbLock");
+    btn.classList.toggle("open", !v);
+    btn.setAttribute("aria-pressed", String(v));
+    btn.title = v ? "Unlock to scroll" : "Lock to the desktop";
+    btn.setAttribute("aria-label", v ? "Unlock scrolling to see the website" : "Lock scrolling and stay on the desktop");
+    if (!v) {
+      locked = false; pendingLock = false;
+      buildSite();
+      $("#site").hidden = false;
+      scroller.classList.remove("locked");
+      btn.classList.add("used");
+      scroller.focus({ preventScroll: true });
+      if (scroller.scrollTop === 0) setTimeout(() => scroller.scrollBy({ top: 90, behavior: smooth() }), 120);  // a small peek at what's below
+    } else {
+      locked = true;
+      if (scroller.scrollTop <= 1) finishLock();
+      else { pendingLock = true; toTop(); setTimeout(finishLock, 1400); }
+    }
+  }
+  function finishLock() {
+    if (!locked) return;
+    pendingLock = false;
+    scroller.scrollTop = 0;
+    scroller.classList.add("locked");
+    $("#site").hidden = true;
+    placeTaskbar();
+  }
+  function goToSite() { setLocked(false); requestAnimationFrame(() => jumpTo("site-top")); }
+
+  $("#tbLock").addEventListener("click", () => setLocked(!locked));
 
   /* ---------------- activities & leadership: lanyards ---------------- */
   let swingRAF = null, swings = [];
