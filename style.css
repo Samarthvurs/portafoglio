@@ -334,7 +334,8 @@ a { color: inherit; }
   display: grid; place-items: center;
   transition: transform .4s var(--ease);
 }
-.tb-mark:hover { transform: rotate(-12deg); }
+.tb-mark svg { transition: transform .4s var(--ease); }
+.tb-mark:hover svg { transform: rotate(-12deg); }
 .tb-apps { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .tb-app {
   position: relative; flex: none;
@@ -558,7 +559,7 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
 
 
 /* ============ the website below the desk ============ */
-.site { position: relative; background: var(--bg); color: var(--fg); user-select: text; border-top: 1px solid var(--line); }
+.site { position: relative; background: var(--bg); color: var(--fg); user-select: text; }
 .site-body { max-width: 980px; margin: 0 auto; padding: 0 28px; }
 .site-hero { padding-top: 110px !important; }
 .site-hero {
@@ -633,24 +634,18 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
 .taskbar.on-site .tb-app.focused { background: none; color: var(--tb-dim); }
 .taskbar.on-site .tb-app.on, .taskbar.on-site .tb-app.on:hover { background: var(--slate); color: var(--paper); }
 .taskbar.on-site { box-shadow: 0 10px 30px -14px rgba(74,74,46,.45); }
-.tb-lock {
-  position: relative; width: 32px; height: 32px; border-radius: 50%; flex: none;
-  display: grid; place-items: center; color: var(--tb-fg); transition: background .25s;
-}
-.tb-lock:hover { background: var(--tb-hover); }
-.tb-lock svg { width: 17px; height: 17px; overflow: visible; }
-.tb-lock .shackle { transition: transform .3s cubic-bezier(.5, 0, .3, 1.6); transform-origin: 13.5px 9px; }
-.tb-lock.open .shackle { transform: translateY(-3px) rotate(14deg); }
 .tb-tip {
   position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%);
   padding: 7px 12px; border-radius: 999px; white-space: nowrap; pointer-events: none;
-  background: var(--tb-bg); color: var(--tb-fg); font-family: var(--mono); font-size: 11.5px; letter-spacing: .04em;
+  background: var(--tb-bg); color: var(--tb-fg); font-family: var(--mono); font-style: normal; font-size: 11.5px; letter-spacing: .04em;
   box-shadow: 0 10px 24px -12px rgba(74,74,46,.5);
   opacity: 0; animation: tip 7s 2.8s var(--ease) both;
 }
 .tb-tip::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--tb-bg); }
+@keyframes tip-left { 0% { opacity: 0; transform: translateY(6px); } 8%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes tip { 0% { opacity: 0; transform: translate(-50%, 6px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
-.tb-lock.used .tb-tip, .tb-lock.open .tb-tip { display: none; }
+.tb-mark { position: relative; }
+.tb-mark.used .tb-tip, .taskbar.on-site .tb-tip { display: none; }
 
 /* ============ small screens ============ */
 @media (max-width: 760px) {
@@ -677,7 +672,9 @@ html.custom-cursor, html.custom-cursor * { cursor: none !important; }
   .taskbar { gap: 0; padding: 0 5px; max-width: calc(100vw - 12px); }
   .tb-apps { gap: 0; }
   .tb-mark { width: 32px; height: 32px; }
-  .tb-lock, .tb-theme { width: 28px; height: 28px; }
+  .tb-theme { width: 28px; height: 28px; }
+  .tb-tip { left: -4px; animation-name: tip-left; }
+  .tb-tip::after { left: 20px; }
   .tb-app { padding: 0 5px; font-size: 11.5px; letter-spacing: .02em; }
   .tb-long { display: none; }
   .tb-short { display: inline !important; }

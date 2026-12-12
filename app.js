@@ -158,7 +158,7 @@
       b.addEventListener("click", () => taskbarClick(id));
       tb.appendChild(b);
     });
-    $("#tbMark").addEventListener("click", () => (inSite ? toTop() : showDesktop()));
+    $("#tbMark").addEventListener("click", () => (inSite ? setLocked(true) : goToSite()));   // laptop ↓ website, website ↑ desk
     $("#tbTheme").addEventListener("click", e => setTheme(isDark() ? "light" : "dark", e.currentTarget));
     syncThemeButton();
 
@@ -772,7 +772,7 @@
       inSite = nowSite;
       TB.classList.toggle("on-site", inSite);
       const m = $("#tbMark");
-      m.title = inSite ? "Back to the desktop" : "Show desktop";
+      m.title = inSite ? "Back to the desktop" : "See the website";
       m.setAttribute("aria-label", m.title);
     }
     if (inSite) markActive(); else document.querySelectorAll(".tb-app.on").forEach(b => b.classList.remove("on"));
@@ -791,19 +791,13 @@
   addEventListener("resize", placeTaskbar);
 
   function setLocked(v) {
-    const btn = $("#tbLock");
-    btn.classList.toggle("open", !v);
-    btn.setAttribute("aria-pressed", String(v));
-    btn.title = v ? "Unlock to scroll" : "Lock to the desktop";
-    btn.setAttribute("aria-label", v ? "Unlock scrolling to see the website" : "Lock scrolling and stay on the desktop");
+    $("#tbMark").classList.add("used");                       // hide the first-visit tip once it's been used
     if (!v) {
       locked = false; pendingLock = false;
       buildSite();
       $("#site").hidden = false;
       scroller.classList.remove("locked");
-      btn.classList.add("used");
       scroller.focus({ preventScroll: true });
-      if (scroller.scrollTop === 0) setTimeout(() => scroller.scrollBy({ top: 90, behavior: smooth() }), 120);  // a small peek at what's below
     } else {
       locked = true;
       if (scroller.scrollTop <= 1) finishLock();
@@ -818,9 +812,10 @@
     $("#site").hidden = true;
     placeTaskbar();
   }
-  function goToSite() { setLocked(false); requestAnimationFrame(() => jumpTo("site-top")); }
-
-  $("#tbLock").addEventListener("click", () => setLocked(!locked));
+  function goToSite() {                                        // scroll exactly far enough for the taskbar to dock on top
+    setLocked(false);
+    requestAnimationFrame(() => scroller.scrollTo({ top: $("#site").offsetTop, behavior: smooth() }));
+  }
 
   /* ---------------- activities & leadership: lanyards ---------------- */
   let swingRAF = null, swings = [];
